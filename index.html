@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Selneker Dino — AI Agent Orchestration &amp; AI-Assisted Development</title>
+  <meta name="description" content="Selneker Dino is a self-taught developer building digital products with AI agents, web development, automation, and technical research.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f1f1f1" id="theme-color-meta">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/img/favicon.png" type="image/png" sizes="64x64">
+  <link rel="preload" href="assets/fonts/nunito-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/motion.css">
+  <script>
+    (function () {
+      var root = document.documentElement;
+      root.classList.add('js');
+      var theme = null;
+      try { theme = localStorage.getItem('theme'); } catch (error) {}
+      if (theme !== 'light' && theme !== 'dark') {
+        theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      root.dataset.theme = theme;
+      var meta = document.getElementById('theme-color-meta');
+      if (meta) meta.setAttribute('content', theme === 'dark' ? '#1c1c1f' : '#f1f1f1');
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-github" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.7 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.18-3.1-.12-.29-.51-1.46.11-3.05 0 0 .96-.31 3.15 1.18a10.9 10.9 0 0 1 5.74 0c2.19-1.49 3.15-1.18 3.15-1.18.62 1.59.23 2.76.11 3.05.73.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.4-5.25 5.69.41.35.78 1.05.78 2.12 0 1.53-.01 2.76-.01 3.14 0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+    </symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24">
+      <rect x="3" y="5" width="18" height="14" rx="3.2" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="m4.8 7.8 7.2 5.4 7.2-5.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24">
+      <rect x="9" y="9" width="11" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/>
+      <path d="M5.5 15A1.5 1.5 0 0 1 4 13.5v-7A2.5 2.5 0 0 1 6.5 4h7A1.5 1.5 0 0 1 15 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="m5 12.5 4.5 4.5L19 7.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24">
+      <path d="M7 17 17 7M8.5 7H17v8.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-up" viewBox="0 0 24 24">
+      <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24">
+      <path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="4.1" fill="currentColor"/>
+      <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M12 2.4v2.2M12 19.4v2.2M2.4 12h2.2M19.4 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/>
+      </g>
+    </symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M20.4 14.2A8.7 8.7 0 0 1 9.8 3.6 8.7 8.7 0 1 0 20.4 14.2Z"/>
+    </symbol>
+  </svg>
+
+  <nav class="notch" aria-label="Main" data-notch>
+    <button class="notch-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="notch-menu" data-notch-toggle>
+      <span class="notch-default" data-notch-default>
+        <img class="notch-avatar" src="profile-photo.webp" width="640" height="640" alt="">
+        <span class="notch-name">Selneker Dino</span>
+        <span class="notch-status"><span class="live-dot" aria-hidden="true"></span>Open for work</span>
+      </span>
+      <span class="notch-context" data-notch-context hidden>
+        <img class="notch-context-icon" src="assets/img/icons/staoky.svg" width="44" height="44" alt="" data-notch-icon>
+        <span class="notch-label" data-notch-label>Staoky · Flagship</span>
+      </span>
+    </button>
+    <div class="notch-menu" id="notch-menu" data-notch-menu hidden>
+      <a class="notch-link" href="#projects" data-notch-close>Projects</a>
+      <a class="notch-email" href="mailto:selneker@fondeo.store" data-notch-close>Email me</a>
+      <button class="notch-theme theme-toggle" type="button" aria-label="Switch to dark theme" data-theme-toggle>
+        <svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+        <svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+      </button>
+    </div>
+  </nav>
+
+  <header class="hero shell" id="top">
+    <a class="hero-badge hero-in" style="--i:0" href="#contact"><span class="live-dot" aria-hidden="true"></span>Open for work</a>
+
+    <div class="arch hero-in" style="--i:1" aria-hidden="true">
+      <span class="arch-spot" style="--cos:-0.9903;--sin:0.1392" data-slot="0"><img src="assets/img/icons/staoky.svg" width="96" height="96" alt=""></span>
+      <span class="arch-spot" style="--cos:-0.6561;--sin:0.7547" data-slot="1"><img src="assets/img/icons/fondeo.svg" width="96" height="96" alt=""></span>
+      <span class="arch-spot" style="--cos:0;--sin:1" data-slot="2"><img src="assets/img/icons/orchestration.svg" width="96" height="96" alt=""></span>
+      <span class="arch-spot" style="--cos:0.6561;--sin:0.7547" data-slot="3"><img src="assets/img/icons/automation.svg" width="96" height="96" alt=""></span>
+      <span class="arch-spot" style="--cos:0.9903;--sin:0.1392" data-slot="4"><img src="assets/img/icons/security.svg" width="96" height="96" alt=""></span>
+      <span class="arch-center"><img src="profile-photo.webp" width="640" height="640" alt=""></span>
+    </div>
+
+    <h1 class="hero-title hero-in" style="--i:2">
+      <span class="hero-line">I’m Selneker.</span>
+      <span class="hero-line">I build with AI agents.</span>
+    </h1>
+    <p class="hero-sub hero-in" style="--i:4">Web development, automation &amp; technical research.</p>
+
+    <div class="hero-actions hero-in" style="--i:5">
+      <a class="btn btn-ink" href="mailto:selneker@fondeo.store">
+        <svg class="icon icon-mail" aria-hidden="true"><use href="#i-mail"/></svg>Email me
+      </a>
+      <button class="btn btn-white" type="button" data-copy-email data-copy-label="Copy email" data-copy-done="Copied">
+        <svg class="icon icon-copy" aria-hidden="true"><use href="#i-copy"/></svg>
+        <svg class="icon icon-check" aria-hidden="true"><use href="#i-check"/></svg>
+        <span data-copy-text>Copy email</span>
+      </button>
+    </div>
+
+    <ul class="hero-links hero-in" style="--i:6" aria-label="Profiles and projects">
+      <li><a class="hero-link" href="https://github.com/selneker" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>GitHub<span class="sr-only"> (opens in a new tab)</span></a></li>
+      <li><a class="hero-link" href="https://staoky.fondeo.store/" target="_blank" rel="noopener noreferrer"><img src="assets/img/icons/staoky.svg" width="18" height="18" alt="">Staoky<span class="sr-only"> (opens in a new tab)</span></a></li>
+      <li><a class="hero-link" href="https://fondeo.store/" target="_blank" rel="noopener noreferrer"><img src="assets/img/icons/fondeo.svg" width="18" height="18" alt="">Fondeo<span class="sr-only"> (opens in a new tab)</span></a></li>
+    </ul>
+  </header>
+
+  <main id="main">
+    <section class="projects shell" id="projects" aria-labelledby="projects-title">
+      <h2 class="section-title" id="projects-title">Things I’ve built</h2>
+
+      <div class="projects-grid">
+        <article class="project project--flagship rise" aria-labelledby="project-staoky-title">
+          <div class="project-top">
+            <div class="project-ident">
+              <img class="project-icon" src="assets/img/icons/staoky.svg" width="96" height="96" alt="">
+              <h3 class="project-title" id="project-staoky-title">Staoky</h3>
+            </div>
+            <span class="chip chip-accent">Flagship</span>
+          </div>
+          <div class="project-body">
+            <p class="project-desc">Gaming top-ups and digital products, built end to end.</p>
+            <div class="project-actions">
+              <a class="btn btn-field project-link" href="https://staoky.fondeo.store/" target="_blank" rel="noopener noreferrer">staoky.fondeo.store<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg><span class="sr-only"> (opens in a new tab)</span></a>
+            </div>
+          </div>
+          <figure class="project-media">
+            <div class="project-media-inner">
+              <img src="assets/img/staoky-flagship-2112.webp" width="2112" height="1222" loading="lazy" decoding="async" alt="Staoky storefront in a desktop browser window, with a smaller phone view of the mobile site.">
+            </div>
+          </figure>
+        </article>
+
+        <article class="project rise" style="--i:1" aria-labelledby="project-fondeo-title">
+          <div class="project-top">
+            <div class="project-ident">
+              <img class="project-icon" src="assets/img/icons/fondeo.svg" width="96" height="96" alt="">
+              <h3 class="project-title" id="project-fondeo-title">Fondeo</h3>
+            </div>
+            <span class="chip">Project</span>
+          </div>
+          <p class="project-desc">B2B tools for gaming top-up resellers.</p>
+          <div class="project-actions">
+            <a class="btn btn-field project-link" href="https://fondeo.store/" target="_blank" rel="noopener noreferrer">fondeo.store<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg><span class="sr-only"> (opens in a new tab)</span></a>
+          </div>
+          <figure class="project-media">
+            <div class="project-media-inner">
+              <img src="assets/img/fondeo-card-1024.webp" width="1024" height="658" loading="lazy" decoding="async" alt="Fondeo landing page in a desktop browser window, with the headline Vos top-ups. Votre marge.">
+            </div>
+          </figure>
+        </article>
+
+        <article class="project rise" style="--i:2" id="card-agents" aria-labelledby="project-agents-title">
+          <div class="project-top">
+            <div class="project-ident">
+              <img class="project-icon" src="assets/img/icons/orchestration.svg" width="96" height="96" alt="">
+              <h3 class="project-title" id="project-agents-title">AI Agent Orchestration</h3>
+            </div>
+            <span class="chip">Capability</span>
+          </div>
+          <p class="project-desc">AI agents working together to build digital products.</p>
+          <div class="project-actions">
+            <button class="btn btn-field project-link" type="button" data-dialog-open="dialog-agents" aria-haspopup="dialog">See the workflow<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </div>
+          <figure class="project-media">
+            <div class="project-media-inner">
+              <img src="assets/img/capability-agents-1024.webp" width="1024" height="658" loading="lazy" decoding="async" alt="Agent workflow window showing six steps: Brief, Research, Plan, Implement, Review, and Harden.">
+            </div>
+          </figure>
+        </article>
+
+        <article class="project rise" style="--i:3" id="card-automation" aria-labelledby="project-automation-title">
+          <div class="project-top">
+            <div class="project-ident">
+              <img class="project-icon" src="assets/img/icons/automation.svg" width="96" height="96" alt="">
+              <h3 class="project-title" id="project-automation-title">Web Scraping &amp; Automation</h3>
+            </div>
+            <span class="chip">Capability</span>
+          </div>
+          <p class="project-desc">Web scraping and browser automation with Python.</p>
+          <div class="project-actions">
+            <button class="btn btn-field project-link" type="button" data-dialog-open="dialog-automation" aria-haspopup="dialog">See the pipeline<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </div>
+          <figure class="project-media">
+            <div class="project-media-inner">
+              <img src="assets/img/capability-automation-1024.webp" width="1024" height="658" loading="lazy" decoding="async" alt="Scraping pipeline window showing four steps: Navigate, Extract, Validate, and Structure.">
+            </div>
+          </figure>
+        </article>
+
+        <article class="project rise" style="--i:4" id="card-security" aria-labelledby="project-security-title">
+          <div class="project-top">
+            <div class="project-ident">
+              <img class="project-icon" src="assets/img/icons/security.svg" width="96" height="96" alt="">
+              <h3 class="project-title" id="project-security-title">AI-Assisted Security Review</h3>
+            </div>
+            <span class="chip">Capability</span>
+          </div>
+          <p class="project-desc">AI-assisted code review and security hardening.</p>
+          <div class="project-actions">
+            <button class="btn btn-field project-link" type="button" data-dialog-open="dialog-security" aria-haspopup="dialog">See the review loop<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </div>
+          <figure class="project-media">
+            <div class="project-media-inner">
+              <img src="assets/img/capability-security-1024.webp" width="1024" height="658" loading="lazy" decoding="async" alt="Review loop window showing five steps: Map surface, Review, Validate, Harden, and Re-test.">
+            </div>
+          </figure>
+        </article>
+      </div>
+    </section>
+
+    <section class="github shell" id="github" aria-labelledby="github-title">
+      <div class="github-card rise">
+        <div class="github-head">
+          <div class="github-intro">
+            <h2 class="github-title" id="github-title"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>My GitHub activity</h2>
+            <p class="github-sub" data-gh-total>349 contributions in the last year</p>
+          </div>
+          <dl class="gh-stats" aria-label="Contribution summary">
+            <div class="gh-stat gh-stat--accent"><dt>Longest streak</dt><dd><span data-gh-longest>7</span> days</dd></div>
+            <div class="gh-stat"><dt>Active days</dt><dd><span data-gh-active>42</span> days</dd></div>
+          </dl>
+        </div>
+
+        <div class="weeks-box" data-gh-weeks tabindex="0" role="img" aria-label="GitHub contribution heatmap for selneker">
+          <div class="months" data-gh-months aria-hidden="true"></div>
+          <div class="weeks" data-gh-grid></div>
+        </div>
+        <noscript><p class="github-noscript">Enable JavaScript to see the daily contribution heatmap.</p></noscript>
+
+        <div class="github-legend" aria-hidden="true">
+          <span>Less</span>
+          <i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i>
+          <span>More</span>
+        </div>
+
+        <div class="github-foot">
+          <a class="github-link out" href="https://github.com/selneker" target="_blank" rel="noopener noreferrer">See my GitHub<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg><span class="sr-only"> (opens in a new tab)</span></a>
+          <p class="github-note" data-gh-note>Data updated 25 Dec 2026</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="hire shell" id="contact" aria-labelledby="contact-title">
+      <div class="section-head">
+        <h2 class="section-title" id="contact-title">Let’s make something</h2>
+        <p class="section-sub">Open to freelance work, technical collaborations, and professional opportunities.</p>
+      </div>
+
+      <div class="hire-grid">
+        <form class="compose-card rise" id="compose-form" novalidate>
+          <div class="compose-head">
+            <div>
+              <h3 class="compose-title">Start an email</h3>
+              <p class="compose-sub">Pick a focus and a topic.</p>
+            </div>
+            <fieldset class="fieldset">
+              <legend class="sr-only">Inquiry type</legend>
+              <div class="segmented">
+                <input class="radio-input" type="radio" name="inquiry" id="inquiry-freelance" value="Freelance work" checked>
+                <label for="inquiry-freelance">Freelance work</label>
+                <input class="radio-input" type="radio" name="inquiry" id="inquiry-collaboration" value="Collaboration">
+                <label for="inquiry-collaboration">Collaboration</label>
+                <input class="radio-input" type="radio" name="inquiry" id="inquiry-opportunity" value="Opportunity">
+                <label for="inquiry-opportunity">Opportunity</label>
+              </div>
+            </fieldset>
+          </div>
+
+          <fieldset class="fieldset topic-fieldset">
+            <legend class="sr-only">Topic</legend>
+            <div class="topic-grid">
+              <div class="topic"><input class="radio-input" type="radio" name="topic" id="topic-ai-agents" value="AI agents" checked><label for="topic-ai-agents">AI agents</label></div>
+              <div class="topic"><input class="radio-input" type="radio" name="topic" id="topic-ai-dev" value="AI-assisted development"><label for="topic-ai-dev">AI-assisted dev</label></div>
+              <div class="topic"><input class="radio-input" type="radio" name="topic" id="topic-web" value="Web development"><label for="topic-web">Web development</label></div>
+              <div class="topic"><input class="radio-input" type="radio" name="topic" id="topic-apis" value="APIs & backend"><label for="topic-apis">APIs &amp; backend</label></div>
+              <div class="topic"><input class="radio-input" type="radio" name="topic" id="topic-ecommerce" value="E-commerce / SaaS"><label for="topic-ecommerce">E-commerce / SaaS</label></div>
+              <div class="topic"><input class="radio-input" type="radio" name="topic" id="topic-automation" value="Scraping & automation"><label for="topic-automation">Scraping &amp; automation</label></div>
+              <div class="topic"><input class="radio-input" type="radio" name="topic" id="topic-security" value="Security review"><label for="topic-security">Security review</label></div>
+              <div class="topic"><input class="radio-input" type="radio" name="topic" id="topic-python" value="Python & data"><label for="topic-python">Python &amp; data</label></div>
+              <div class="topic"><input class="radio-input" type="radio" name="topic" id="topic-linux" value="Linux tooling"><label for="topic-linux">Linux tooling</label></div>
+              <div class="topic"><input class="radio-input" type="radio" name="topic" id="topic-research" value="Technical research"><label for="topic-research">Technical research</label></div>
+            </div>
+          </fieldset>
+
+          <a class="btn btn-ink compose-cta out" id="compose-cta" href="mailto:selneker@fondeo.store">
+            <span data-compose-label>Email about AI agents</span>
+            <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+          </a>
+          <p class="sr-only" aria-live="polite" data-compose-status></p>
+        </form>
+
+        <ul class="contact-links" aria-label="Ways to reach out">
+          <li class="rise" style="--i:1">
+            <a class="contact-link out" href="mailto:selneker@fondeo.store?subject=Freelance%20work">
+              <span class="contact-link-icon" aria-hidden="true"><svg class="icon"><use href="#i-arrow"/></svg></span>
+              <span class="contact-link-copy">
+                <span class="contact-link-title">Freelance work</span>
+                <span class="contact-link-desc">Project builds, AI workflow automation, and hands-on web development.</span>
+              </span>
+            </a>
+          </li>
+          <li class="rise" style="--i:2">
+            <a class="contact-link out" href="mailto:selneker@fondeo.store?subject=Collaboration%20%26%20opportunities">
+              <span class="contact-link-icon" aria-hidden="true"><svg class="icon"><use href="#i-arrow"/></svg></span>
+              <span class="contact-link-copy">
+                <span class="contact-link-title">Collaboration &amp; opportunities</span>
+                <span class="contact-link-desc">Technical collaborations, research partnerships, and professional roles.</span>
+              </span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="email-card rise">
+        <a class="email-link" href="mailto:selneker@fondeo.store">
+          <span class="email-label">Email me</span>
+          <span class="email-address">selneker@fondeo.store</span>
+        </a>
+        <button class="btn btn-field copy-btn" type="button" data-copy-email data-copy-label="Copy" data-copy-done="Copied">
+          <svg class="icon icon-copy" aria-hidden="true"><use href="#i-copy"/></svg>
+          <svg class="icon icon-check" aria-hidden="true"><use href="#i-check"/></svg>
+          <span class="copy-text" data-copy-text>Copy</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer shell">
+    <div class="footer-toolkit">
+      <span class="toolkit-label">Toolkit</span>
+      <ul class="toolkit-list" aria-label="Tools and practices">
+        <li>HTML &amp; CSS</li>
+        <li>JavaScript &amp; TypeScript</li>
+        <li>React &amp; Next.js</li>
+        <li>APIs &amp; WordPress</li>
+        <li>Full-stack workflows</li>
+        <li>Python &amp; data</li>
+        <li>Playwright &amp; Firecrawl</li>
+        <li>Fedora Linux</li>
+        <li>Git &amp; GitHub</li>
+      </ul>
+    </div>
+    <div class="footer-row">
+      <p>© 2026 Selneker Dino</p>
+      <ul class="footer-links" aria-label="Elsewhere">
+        <li><a href="https://github.com/selneker" target="_blank" rel="noopener noreferrer" aria-label="GitHub profile (opens in a new tab)"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg></a></li>
+        <li><a href="mailto:selneker@fondeo.store" aria-label="Email Selneker"><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg></a></li>
+        <li><a href="#top" aria-label="Back to top"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <p class="sr-only" id="copy-status" role="status" aria-live="polite" aria-atomic="true"></p>
+
+  <nav class="dock" aria-label="Quick links" data-dock>
+    <div class="dock-bar" data-dock-bar aria-hidden="true">
+      <span class="dock-line" aria-hidden="true"></span>
+    </div>
+
+    <div class="dock-utils" role="group" aria-label="Utilities">
+      <a class="dock-util" href="https://github.com/selneker" target="_blank" rel="noopener noreferrer" aria-label="GitHub profile (opens in a new tab)">
+        <span class="tile tile-github"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg></span>
+        <span class="dock-tip" aria-hidden="true">GitHub</span>
+      </a>
+      <a class="dock-util" href="mailto:selneker@fondeo.store" aria-label="Email Selneker">
+        <span class="tile tile-mail"><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg></span>
+        <span class="dock-tip" aria-hidden="true">Email me</span>
+      </a>
+      <button class="dock-util" type="button" data-copy-email aria-label="Copy email address">
+        <span class="tile tile-copy">
+          <svg class="icon icon-copy" aria-hidden="true"><use href="#i-copy"/></svg>
+          <svg class="icon icon-check" aria-hidden="true"><use href="#i-check"/></svg>
+        </span>
+        <span class="dock-tip" aria-hidden="true">Copy email</span>
+      </button>
+      <button class="dock-util theme-toggle" type="button" aria-label="Switch to dark theme" data-theme-toggle>
+        <span class="tile tile-theme">
+          <svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+          <svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+        </span>
+        <span class="dock-tip" aria-hidden="true">Theme</span>
+      </button>
+    </div>
+
+    <div class="dock-fly" aria-label="Projects and capabilities">
+      <div class="dock-group" data-slot="0">
+        <a class="dock-tile" href="https://staoky.fondeo.store/" target="_blank" rel="noopener noreferrer" aria-label="Staoky — flagship project (opens in a new tab)"><img src="assets/img/icons/staoky.svg" width="96" height="96" alt=""></a>
+        <span class="dock-tip" aria-hidden="true">Staoky</span>
+      </div>
+      <div class="dock-group" data-slot="1">
+        <a class="dock-tile" href="https://fondeo.store/" target="_blank" rel="noopener noreferrer" aria-label="Fondeo — B2B SaaS project (opens in a new tab)"><img src="assets/img/icons/fondeo.svg" width="96" height="96" alt=""></a>
+        <span class="dock-tip" aria-hidden="true">Fondeo</span>
+      </div>
+      <div class="dock-group" data-slot="2">
+        <a class="dock-tile" href="#card-agents" aria-label="AI Agent Orchestration — see capability"><img src="assets/img/icons/orchestration.svg" width="96" height="96" alt=""></a>
+        <span class="dock-tip" aria-hidden="true">AI agents</span>
+      </div>
+      <div class="dock-group" data-slot="3">
+        <a class="dock-tile" href="#card-automation" aria-label="Web Scraping and Automation — see capability"><img src="assets/img/icons/automation.svg" width="96" height="96" alt=""></a>
+        <span class="dock-tip" aria-hidden="true">Web scraping</span>
+      </div>
+      <div class="dock-group" data-slot="4">
+        <a class="dock-tile" href="#card-security" aria-label="AI-Assisted Security Review — see capability"><img src="assets/img/icons/security.svg" width="96" height="96" alt=""></a>
+        <span class="dock-tip" aria-hidden="true">Security review</span>
+      </div>
+    </div>
+
+    <div class="mobile-dock" data-mobile-dock>
+      <div class="mobile-dock-bar" role="group" aria-label="Quick links">
+        <a class="mobile-tile tile-drawn" href="https://staoky.fondeo.store/" target="_blank" rel="noopener noreferrer" aria-label="Staoky (opens in a new tab)"><img src="assets/img/icons/staoky.svg" width="96" height="96" alt=""></a>
+        <a class="mobile-tile tile-drawn" href="https://fondeo.store/" target="_blank" rel="noopener noreferrer" aria-label="Fondeo (opens in a new tab)"><img src="assets/img/icons/fondeo.svg" width="96" height="96" alt=""></a>
+        <a class="mobile-tile tile-drawn" href="#card-agents" aria-label="AI Agent Orchestration"><img src="assets/img/icons/orchestration.svg" width="96" height="96" alt=""></a>
+        <a class="mobile-tile tile-drawn" href="#card-automation" aria-label="Web Scraping and Automation"><img src="assets/img/icons/automation.svg" width="96" height="96" alt=""></a>
+        <a class="mobile-tile tile-drawn" href="#card-security" aria-label="AI-Assisted Security Review"><img src="assets/img/icons/security.svg" width="96" height="96" alt=""></a>
+        <span class="mobile-divider" aria-hidden="true"></span>
+        <a class="mobile-tile tile-github tile-drawn" href="https://github.com/selneker" target="_blank" rel="noopener noreferrer" aria-label="GitHub profile (opens in a new tab)"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg></a>
+        <button class="mobile-tile tile-theme theme-toggle tile-drawn" type="button" aria-label="Switch to dark theme" data-theme-toggle>
+          <svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+          <svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <dialog class="demo" id="dialog-agents" aria-labelledby="dialog-agents-title" aria-describedby="dialog-agents-desc">
+    <div class="demo-stage" style="--ratio: 1.55623">
+      <button class="demo-close" type="button" aria-label="Close dialog" data-dialog-close><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <img class="demo-image" src="assets/img/capability-agents-1024.webp" width="1024" height="658" loading="lazy" decoding="async" alt="Agent workflow window showing six steps: Brief, Research, Plan, Implement, Review, and Harden.">
+      <div class="demo-copy sr-only">
+        <h2 id="dialog-agents-title">AI Agent Orchestration</h2>
+        <p id="dialog-agents-desc">AI agents working together to build digital products.</p>
+        <ul>
+          <li>Brief, research, and planning</li>
+          <li>Implementation and code review</li>
+          <li>Security review and hardening</li>
+        </ul>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="demo" id="dialog-automation" aria-labelledby="dialog-automation-title" aria-describedby="dialog-automation-desc">
+    <div class="demo-stage" style="--ratio: 1.55623">
+      <button class="demo-close" type="button" aria-label="Close dialog" data-dialog-close><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <img class="demo-image" src="assets/img/capability-automation-1024.webp" width="1024" height="658" loading="lazy" decoding="async" alt="Scraping pipeline window showing four steps: Navigate, Extract, Validate, and Structure.">
+      <div class="demo-copy sr-only">
+        <h2 id="dialog-automation-title">Web Scraping &amp; Automation</h2>
+        <p id="dialog-automation-desc">Web scraping and browser automation with Python.</p>
+        <ul>
+          <li>Playwright and Firecrawl workflows</li>
+          <li>Extraction, validation, and structured data</li>
+          <li>Technical research and documentation</li>
+        </ul>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="demo" id="dialog-security" aria-labelledby="dialog-security-title" aria-describedby="dialog-security-desc">
+    <div class="demo-stage" style="--ratio: 1.55623">
+      <button class="demo-close" type="button" aria-label="Close dialog" data-dialog-close><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <img class="demo-image" src="assets/img/capability-security-1024.webp" width="1024" height="658" loading="lazy" decoding="async" alt="Review loop window showing five steps: Map surface, Review, Validate, Harden, and Re-test.">
+      <div class="demo-copy sr-only">
+        <h2 id="dialog-security-title">AI-Assisted Security Review</h2>
+        <p id="dialog-security-desc">AI-assisted code review and security hardening.</p>
+        <ul>
+          <li>Attack-surface mapping and code review</li>
+          <li>Finding validation and root-cause fixes</li>
+          <li>Re-testing and verification</li>
+        </ul>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="assets/js/main.js"></script>
+</body>
+</html>

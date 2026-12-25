@@ -1,0 +1,144 @@
+/* ---------- Hero entrance ---------- */
+.hero-in {
+  animation: hero-in 0.8s calc(var(--i, 0) * 70ms) var(--ease-out) backwards;
+}
+
+@keyframes hero-in {
+  0% {
+    opacity: 0;
+    filter: blur(8px);
+    translate: 0 0.75rem;
+  }
+}
+
+/* ---------- Arch bob ---------- */
+.arch-spot img {
+  animation: bob 5s calc(var(--n, 0) * -0.9s) ease-in-out infinite alternate;
+}
+
+@keyframes bob {
+  0% {
+    translate: 0 calc(var(--bob, 5px) * -1);
+  }
+
+  100% {
+    translate: 0 var(--bob, 5px);
+  }
+}
+
+/* ---------- Status dot ---------- */
+.live-dot::after {
+  animation: ping 2.4s var(--ease-out) infinite;
+}
+
+@keyframes ping {
+  75%,
+  100% {
+    opacity: 0;
+    transform: scale(2);
+  }
+}
+
+/* ---------- Scroll reveals: content stays visible, motion only ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .rise {
+      animation: rise both var(--ease-out);
+      animation-timeline: view();
+      animation-range: entry calc(var(--i, 0) * 2%) entry calc(50% + var(--i, 0) * 2%);
+    }
+
+    @keyframes rise {
+      0% {
+        translate: 0 32px;
+        scale: 0.985;
+      }
+    }
+  }
+}
+
+/* ---------- Focus and reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .hero-in,
+  .arch-spot img,
+  .live-dot::after,
+  .demo-stage {
+    animation: none !important;
+  }
+
+  .rise {
+    animation: none !important;
+    opacity: 1 !important;
+    translate: none !important;
+    scale: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+
+  .btn,
+  .hero-badge,
+  .notch,
+  .notch-email,
+  .notch-theme,
+  .hero-link,
+  .chip,
+  .project-media img,
+  .project-link,
+  .github-link,
+  .segmented label,
+  .topic label,
+  .compose-cta,
+  .contact-link,
+  .contact-link-icon,
+  .email-link,
+  .copy-btn,
+  .footer-links a,
+  .tile,
+  .dock-tile,
+  .dock-tip,
+  .mobile-dock,
+  .mobile-tile,
+  .demo-close {
+    transition-duration: 0.01ms !important;
+  }
+
+  .btn:active,
+  .hero-badge:active,
+  .notch-email:active,
+  .notch-theme:active,
+  .project-link:active,
+  .segmented label:active,
+  .topic label:active,
+  .compose-cta:active,
+  .contact-link:active,
+  .contact-link-icon:active,
+  .copy-btn:active,
+  .mobile-tile:active,
+  .demo-close:active {
+    scale: none !important;
+    transform: none !important;
+  }
+
+  .project:hover .project-media img {
+    transform: none !important;
+    scale: none !important;
+  }
+
+  .dock-utils,
+  .dock-group {
+    transition-duration: 0.01ms !important;
+  }
+
+  .out:hover .icon,
+  .github-link:hover .icon {
+    translate: none !important;
+  }
+}

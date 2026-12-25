@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="AI-assisted code and security review">
+  <rect width="96" height="96" fill="#f2b632"/>
+  <path d="M48 17c7.5 4.5 14.5 6.3 21 6.8v21.4c0 14.7-8.6 25-21 31.8-12.4-6.8-21-17.1-21-31.8V23.8c6.5-.5 13.5-2.3 21-6.8Z" fill="#1d1d1f"/>
+  <g fill="none" stroke="#f2b632" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M41.5 40 34 47.5 41.5 55M54.5 40 62 47.5 54.5 55"/>
+    <path d="M51 38.5 45 57"/>
+  </g>
+</svg>

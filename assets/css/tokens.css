@@ -1,0 +1,110 @@
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url("../fonts/nunito-variable-latin.woff2") format("woff2");
+}
+
+:root {
+  --font-sans: "Nunito", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --page: #f1f1f1;
+  --card: #ffffff;
+  --card-hover: #f7f7f7;
+  --ink: #1d1d1f;
+  --ink-hover: #3a3a3c;
+  --on-ink: #ffffff;
+  --soft: #59595e;
+  --line: #e4e4e6;
+  --field: #f2f2f2;
+  --field-hover: #e9e9eb;
+  --edge: #0000000d;
+  --edge-strong: #0000001a;
+  --blue: #0a84ff;
+  --blue-soft: #e2f0ff;
+  --blue-ink: #0061c2;
+  --green: #1f9d45;
+  --focus: #0071e3;
+  --selection-ink: #ffffff;
+
+  --notch: #0b0b0c;
+  --notch-hover: #ffffff1f;
+
+  --dock-bg: #fafafc80;
+  --dock-shadow: inset 0 0 0 1px #ffffffa6, 0 0 0 0.5px #00000029, 0 10px 32px #00000024;
+  --dock-line: #00000029;
+  --dock-tip-bg: #fbfbfc;
+  --dock-tip-ink: #1d1d1f;
+  --tile-github-bg: #fbfbfc;
+  --tile-github-ink: #1d1d1f;
+  --tile-mail-bg: #0a84ff;
+  --tile-mail-ink: #ffffff;
+  --tile-copy-bg: #f2f2f2;
+  --tile-copy-ink: #1d1d1f;
+  --tile-theme-bg: #4db1ff;
+  --tile-theme-ink: #ffffff;
+  --tile-shadow: drop-shadow(0 1px 1.5px #00000038);
+  --tile-edge: inset 0 0 0 1px #00000012;
+
+  --day-0: #ededef;
+  --day-1: #c3e0ff;
+  --day-2: #7dbdff;
+  --day-3: #2f97ff;
+  --day-4: #0064d2;
+
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-smooth: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  --shell: 1120px;
+  --gutter: 32px;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --page: #1c1c1f;
+  --card: #29292c;
+  --card-hover: #343438;
+  --ink: #f5f5f7;
+  --ink-hover: #d9d9de;
+  --on-ink: #1d1d1f;
+  --soft: #a6a6ad;
+  --line: #3d3d41;
+  --field: #37373b;
+  --field-hover: #444449;
+  --edge: #ffffff1a;
+  --edge-strong: #ffffff1a;
+  --blue: #0a84ff;
+  --blue-soft: #143a63;
+  --blue-ink: #7cc0ff;
+  --green: #30d158;
+  --focus: #7cc0ff;
+  --selection-ink: #ffffff;
+
+  --notch: #000000;
+  --notch-hover: #ffffff24;
+
+  --dock-bg: #42424880;
+  --dock-shadow: inset 0 0 0 1px #ffffff24, 0 0 0 0.5px #00000099, 0 10px 32px #00000066;
+  --dock-line: #ffffff33;
+  --dock-tip-bg: #48484c;
+  --dock-tip-ink: #f5f5f7;
+  --tile-github-bg: #f5f5f7;
+  --tile-github-ink: #1d1d1f;
+  --tile-mail-bg: #0a84ff;
+  --tile-mail-ink: #ffffff;
+  --tile-copy-bg: #3a3a3f;
+  --tile-copy-ink: #f5f5f7;
+  --tile-theme-bg: #23265c;
+  --tile-theme-ink: #ffd60a;
+  --tile-shadow: drop-shadow(0 0 1px #ffffff80) drop-shadow(0 1px 1.5px #0000004d);
+  --tile-edge: inset 0 0 0 1.5px #ffffff21;
+
+  --day-0: #3a3a3e;
+  --day-1: #154475;
+  --day-2: #1766b8;
+  --day-3: #2f97ff;
+  --day-4: #93cbff;
+}

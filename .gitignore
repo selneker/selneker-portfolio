@@ -1,0 +1,17 @@
+# Local environment and secret files
+.env
+.env.*
+!.env.example
+
+# Dependencies, test output and logs
+node_modules/
+playwright-report/
+test-results/
+coverage/
+*.log
+
+# OS and editor junk
+.DS_Store
+Thumbs.db
+*.swp
+*~
