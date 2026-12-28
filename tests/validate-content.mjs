@@ -4,6 +4,7 @@
  * No browser or third-party package is required.
  */
 import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { dirname, join, resolve, relative, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -75,6 +76,7 @@ const topLevelOrder = [
   ['skip link', /<body>\s*<a class="skip-link"/],
   ['notch nav', /<nav class="notch"/],
   ['hero header', /<header class="hero /],
+  ['skills section', /<section class="skills /],
   ['projects section', /<section class="projects /],
   ['github section', /<section class="github /],
   ['contact section', /<section class="hire /],
@@ -97,7 +99,7 @@ const headings = [...html.matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi)].map(
 check('heading hierarchy never skips a level', headings.every((heading, index) => index === 0 || heading.level <= headings[index - 1].level + 1), JSON.stringify(headings));
 check('first heading is h1', headings[0]?.level === 1);
 const h2Texts = headings.filter((heading) => heading.level === 2).map((heading) => heading.text);
-for (const expected of ['Things I’ve built', 'My GitHub activity', 'Let’s make something']) {
+for (const expected of ['Engineering & Technical Skills', 'Things I’ve built', 'My GitHub activity', 'Let’s make something']) {
   check(`h2 present: ${expected}`, h2Texts.includes(expected), h2Texts.join(' | '));
 }
 
@@ -133,12 +135,16 @@ const requiredCopy = [
   'Things I’ve built',
   'Staoky',
   'Fondeo',
-  'AI Agent Orchestration',
+  'Multi-platform Microtask Automation',
   'Web Scraping & Automation',
   'AI-Assisted Security Review',
   'Gaming top-ups and digital products, built end to end.',
   'B2B tools for gaming top-up resellers.',
-  'AI agents working together to build digital products.',
+  'omniFlow-cli',
+  'Multi-platform microtask automation system in architecture and design development. Initial repository setup.',
+  'Engineering & Technical Skills',
+  'Tell me about your project',
+  'Compose your email',
   'Web scraping and browser automation with Python.',
   'AI-assisted code review and security hardening.',
   'Pick a focus and a topic.',
@@ -218,6 +224,41 @@ check('no inline event-handler attributes', !/\son[a-z]+\s*=\s*"/i.test(html));
 check('no javascript: URLs', !/javascript:/i.test(html));
 
 /* ------------------------------------------------------------------ */
+group('engineering & technical skills');
+const skillsHtml = (html.match(/<section class="skills[\s\S]*?<\/section>/) || [''])[0];
+const skillRows = [...skillsHtml.matchAll(/<h3 class="skill-category"[^>]*>([\s\S]*?)<\/h3>\s*<ul class="skill-list"[^>]*>([\s\S]*?)<\/ul>/g)]
+  .map((match) => ({
+    category: normalize(decodeEntities(match[1])),
+    items: [...match[2].matchAll(/<li>([\s\S]*?)<\/li>/g)].map((item) => normalize(decodeEntities(item[1]))),
+  }));
+const expectedSkills = [
+  ['Frontend', ['HTML', 'CSS', 'JavaScript', 'TypeScript', 'React', 'Next.js']],
+  ['Backend & APIs', ['Rust', 'Python', 'Hono', 'REST APIs']],
+  ['Databases', ['PostgreSQL', 'Neon', 'SQL']],
+  ['AI & Orchestration', ['AI Agents', 'LLM Integration', 'Context Engineering']],
+  ['Automation', ['Playwright', 'Firecrawl']],
+  ['Infrastructure & DevOps', ['Linux', 'Fedora', 'Git', 'GitHub', 'Cloudflare', 'Render']],
+];
+check('skills section follows the hero and precedes projects', html.indexOf('<section class="skills') > html.indexOf('</header>') && html.indexOf('<section class="skills') < html.indexOf('<section class="projects'));
+check('six skill categories rendered', skillRows.length === 6, JSON.stringify(skillRows));
+for (const [category, expectedItems] of expectedSkills) {
+  const row = skillRows.find((item) => item.category === category);
+  check(`skill category: ${category}`, Boolean(row) && JSON.stringify(row.items) === JSON.stringify(expectedItems), JSON.stringify(row));
+}
+check('skills section has no explanatory paragraphs, filters or proficiency levels', !/<p\b/i.test(skillsHtml) && !/<(?:button|input|select|option)\b/i.test(skillsHtml) && !/\b(beginner|intermediate|advanced|expert|proficiency)\b/i.test(skillsHtml));
+check('old footer Toolkit block removed', !html.includes('footer-toolkit') && !html.includes('toolkit-list') && !html.includes('toolkit-label') && !/>Toolkit</.test(html));
+
+/* ------------------------------------------------------------------ */
+group('omniFlow-cli project presentation');
+const agentsCardHtml = (html.match(/<article\b[^>]*id="card-agents"[\s\S]*?<\/article>/) || [''])[0];
+const agentsDialogHtml = (html.match(/<dialog\b[^>]*id="dialog-agents"[\s\S]*?<\/dialog>/) || [''])[0];
+check('Microtask Automation card names omniFlow-cli', agentsCardHtml.includes('Multi-platform Microtask Automation') && agentsCardHtml.includes('omniFlow-cli') && agentsCardHtml.includes('assets/img/icons/orchestration.svg'));
+check('omniFlow card uses project chip and design-phase copy', agentsCardHtml.includes('<span class="chip">Project</span>') && agentsCardHtml.includes('Multi-platform microtask automation system in architecture and design development. Initial repository setup.'));
+check('omniFlow card and dialog use the architecture diagram and accurate alt text', agentsCardHtml.includes('src="assets/img/omniflow-architecture.svg"') && agentsDialogHtml.includes('src="assets/img/omniflow-architecture.svg"') && agentsCardHtml.includes('Phase 1 architecture design only') && agentsDialogHtml.includes('Phase 1 architecture design only'));
+check('omniFlow dialog copy is grounded in architecture design', agentsDialogHtml.includes('omniFlow-cli — multi-platform microtask automation system in architecture and design development.') && agentsDialogHtml.includes('Android Kotlin app and Rust core via UniFFI') && agentsDialogHtml.includes('Architecture and design phase: design only'));
+check('old promotional AI agent copy and workflow asset removed', !html.includes('AI agents working together to build digital products.') && !html.includes('Brief, research, and planning') && !html.includes('Implementation and code review') && !html.includes('Brief, Research, Plan, Implement, Review, and Harden') && !html.includes('capability-agents-1024.webp') && !html.includes('orchestration infrastructure'));
+
+/* ------------------------------------------------------------------ */
 group('contact composer controls');
 const radioInputs = allTags(html, 'input');
 const inquiryInputs = radioInputs.filter((tag) => attr(tag, 'name') === 'inquiry');
@@ -232,7 +273,15 @@ check('topic values unique', new Set(topicValues).size === 10);
 const labelsFor = new Set([...html.matchAll(/<label\b[^>]*\bfor="([^"]+)"/g)].map((match) => match[1]));
 const unlabeled = [...inquiryInputs, ...topicInputs].filter((tag) => !labelsFor.has(attr(tag, 'id')));
 check('every composer radio has a label', unlabeled.length === 0, unlabeled.map((tag) => attr(tag, 'id')).join(', '));
-check('composer CTA is a mailto link', /<a\b[^>]*id="compose-cta"[^>]*href="mailto:selneker@fondeo\.store"/.test(html));
+const ctaTag = allTags(html, 'button').find((tag) => attr(tag, 'id') === 'compose-cta');
+const ctaHtml = (html.match(/<button\b[^>]*id="compose-cta"[^>]*>[\s\S]*?<\/button>/) || [''])[0];
+check('composer CTA is a button without a mailto href', Boolean(ctaTag) && attr(ctaTag, 'type') === 'button' && attr(ctaTag, 'href') === null && normalize(stripTags(ctaHtml.replace(/<svg[\s\S]*?<\/svg>/i, ' '))) === 'Compose your email', ctaHtml);
+const textareaTag = allTags(html, 'textarea').find((tag) => attr(tag, 'id') === 'compose-description');
+check('composer has project description textarea', Boolean(textareaTag) && attr(textareaTag, 'name') === 'project-description' && attr(textareaTag, 'placeholder') === 'Briefly describe what you have in mind...' && attr(textareaTag, 'maxlength') === '1200' && /\brows="4"/.test(textareaTag), textareaTag || 'missing textarea');
+check('project description textarea has a visible accessible label', /<label\b[^>]*for="compose-description"[^>]*>Tell me about your project<\/label>/.test(html));
+check('project description textarea is described by the truncation warning', Boolean(textareaTag) && attr(textareaTag, 'aria-describedby') === 'compose-warning');
+check('composer has an accessible hidden truncation warning', /<p class="compose-warning" id="compose-warning" role="status" aria-live="polite" hidden><\/p>/.test(html));
+check('old Email about AI agents CTA removed', !html.includes('Email about AI agents') && !html.includes('data-compose-label'));
 
 /* ------------------------------------------------------------------ */
 group('links and contact');
@@ -269,7 +318,7 @@ const badImages = [];
 const lazyRequired = [
   'assets/img/staoky-flagship-2112.webp',
   'assets/img/fondeo-card-1024.webp',
-  'assets/img/capability-agents-1024.webp',
+  'assets/img/omniflow-architecture.svg',
   'assets/img/capability-automation-1024.webp',
   'assets/img/capability-security-1024.webp',
 ];
@@ -325,7 +374,7 @@ check('no external scripts', externalScripts.length === 0);
 const srcScripts = scripts.filter((match) => /\bsrc="/.test(match[1]));
 check('single module entry script', srcScripts.length === 1 && attr(`<script ${srcScripts[0][1]}>`, 'src') === 'assets/js/main.js' && attr(`<script ${srcScripts[0][1]}>`, 'type') === 'module');
 
-const jsFiles = ['theme', 'notch', 'dock', 'dialog', 'copy', 'contact', 'github', 'main'].map((name) => `assets/js/${name}.js`);
+const jsFiles = ['theme', 'notch', 'dock', 'dialog', 'copy', 'contact', 'github', 'click-effect', 'main'].map((name) => `assets/js/${name}.js`);
 for (const jsFile of jsFiles) check(`script exists: ${jsFile}`, exists(jsFile));
 let missingImports = [];
 for (const jsFile of jsFiles) {
@@ -337,10 +386,18 @@ for (const jsFile of jsFiles) {
 }
 check('all ES module imports resolve', missingImports.length === 0, missingImports.join(', '));
 const mainJs = read('assets/js/main.js');
-for (const moduleName of ['theme', 'notch', 'dock', 'dialog', 'copy', 'contact', 'github']) {
+for (const moduleName of ['theme', 'notch', 'dock', 'dialog', 'copy', 'contact', 'github', 'click-effect']) {
   check(`main.js wires ${moduleName}.js`, mainJs.includes(`./${moduleName}.js`));
 }
-check('main.js initializes every module', ['initTheme', 'initNotch', 'initDock', 'initDialogs', 'initCopyEmail', 'initContact', 'initGithub'].every((fn) => mainJs.includes(`${fn}()`)));
+check('main.js initializes every module', ['initTheme', 'initNotch', 'initDock', 'initDialogs', 'initCopyEmail', 'initContact', 'initGithub', 'initClickEffect'].every((fn) => mainJs.includes(`${fn}()`)));
+const clickAudioPath = resolve(ROOT, 'assets/audio/click.wav');
+const clickAudioHash = exists('assets/audio/click.wav')
+  ? createHash('sha256').update(readFileSync(clickAudioPath)).digest('hex')
+  : '';
+check('click effect audio matches the supplied mixkit original', clickAudioHash === 'd30ea323e13539d10bc054ed7c971078433314878ea5711a55d0aef63619552f' && statSync(clickAudioPath).size === 54050, clickAudioHash);
+const clickEffectJs = read('assets/js/click-effect.js');
+check('click effect uses canvas, requestAnimationFrame, reduced motion and click.wav', clickEffectJs.includes("getContext('2d'") && clickEffectJs.includes('requestAnimationFrame') && clickEffectJs.includes('prefers-reduced-motion') && clickEffectJs.includes('../audio/click.wav'));
+check('click effect guards unavailable audio and preserves bfcache resources', clickEffectJs.includes("typeof Audio !== 'function'") && clickEffectJs.includes('event.persisted'));
 
 /* ------------------------------------------------------------------ */
 group('GitHub snapshot');

@@ -127,6 +127,66 @@
   </header>
 
   <main id="main">
+    <section class="skills shell" id="skills" aria-labelledby="skills-title">
+      <h2 class="section-title" id="skills-title">Engineering &amp; Technical Skills</h2>
+      <div class="skills-grid">
+        <div class="skill-group">
+          <h3 class="skill-category" id="skill-frontend">Frontend</h3>
+          <ul class="skill-list" aria-labelledby="skill-frontend">
+            <li>HTML</li>
+            <li>CSS</li>
+            <li>JavaScript</li>
+            <li>TypeScript</li>
+            <li>React</li>
+            <li>Next.js</li>
+          </ul>
+        </div>
+        <div class="skill-group">
+          <h3 class="skill-category" id="skill-backend">Backend &amp; APIs</h3>
+          <ul class="skill-list" aria-labelledby="skill-backend">
+            <li>Rust</li>
+            <li>Python</li>
+            <li>Hono</li>
+            <li>REST APIs</li>
+          </ul>
+        </div>
+        <div class="skill-group">
+          <h3 class="skill-category" id="skill-databases">Databases</h3>
+          <ul class="skill-list" aria-labelledby="skill-databases">
+            <li>PostgreSQL</li>
+            <li>Neon</li>
+            <li>SQL</li>
+          </ul>
+        </div>
+        <div class="skill-group">
+          <h3 class="skill-category" id="skill-ai">AI &amp; Orchestration</h3>
+          <ul class="skill-list" aria-labelledby="skill-ai">
+            <li>AI Agents</li>
+            <li>LLM Integration</li>
+            <li>Context Engineering</li>
+          </ul>
+        </div>
+        <div class="skill-group">
+          <h3 class="skill-category" id="skill-automation">Automation</h3>
+          <ul class="skill-list" aria-labelledby="skill-automation">
+            <li>Playwright</li>
+            <li>Firecrawl</li>
+          </ul>
+        </div>
+        <div class="skill-group">
+          <h3 class="skill-category" id="skill-infrastructure">Infrastructure &amp; DevOps</h3>
+          <ul class="skill-list" aria-labelledby="skill-infrastructure">
+            <li>Linux</li>
+            <li>Fedora</li>
+            <li>Git</li>
+            <li>GitHub</li>
+            <li>Cloudflare</li>
+            <li>Render</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
     <section class="projects shell" id="projects" aria-labelledby="projects-title">
       <h2 class="section-title" id="projects-title">Things I’ve built</h2>
 
@@ -175,17 +235,20 @@
           <div class="project-top">
             <div class="project-ident">
               <img class="project-icon" src="assets/img/icons/orchestration.svg" width="96" height="96" alt="">
-              <h3 class="project-title" id="project-agents-title">AI Agent Orchestration</h3>
+              <div class="project-heading">
+                <h3 class="project-title" id="project-agents-title">Multi-platform Microtask Automation</h3>
+                <p class="project-name">omniFlow-cli</p>
+              </div>
             </div>
-            <span class="chip">Capability</span>
+            <span class="chip">Project</span>
           </div>
-          <p class="project-desc">AI agents working together to build digital products.</p>
+          <p class="project-desc">Multi-platform microtask automation system in architecture and design development. Initial repository setup.</p>
           <div class="project-actions">
-            <button class="btn btn-field project-link" type="button" data-dialog-open="dialog-agents" aria-haspopup="dialog">See the workflow<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <button class="btn btn-field project-link" type="button" data-dialog-open="dialog-agents" aria-haspopup="dialog">See the architecture<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
           </div>
           <figure class="project-media">
             <div class="project-media-inner">
-              <img src="assets/img/capability-agents-1024.webp" width="1024" height="658" loading="lazy" decoding="async" alt="Agent workflow window showing six steps: Brief, Research, Plan, Implement, Review, and Harden.">
+              <img src="assets/img/omniflow-architecture.svg" width="1024" height="658" loading="lazy" decoding="async" alt="OmniFlow architecture diagram in a desktop window: Android Kotlin app with two WebViews, ML Kit OCR, Kotlin Executor and Room, linked through UniFFI to the Rust core, with host CLI tooling. Marked Phase 1 architecture design only.">
             </div>
           </figure>
         </article>
@@ -304,10 +367,15 @@
             </div>
           </fieldset>
 
-          <a class="btn btn-ink compose-cta out" id="compose-cta" href="mailto:selneker@fondeo.store">
-            <span data-compose-label>Email about AI agents</span>
+          <div class="compose-field">
+            <label class="compose-label" for="compose-description">Tell me about your project</label>
+            <textarea class="compose-input" id="compose-description" name="project-description" rows="4" maxlength="1200" placeholder="Briefly describe what you have in mind..." aria-describedby="compose-warning"></textarea>
+            <p class="compose-warning" id="compose-warning" role="status" aria-live="polite" hidden></p>
+          </div>
+          <button class="btn btn-ink compose-cta out" id="compose-cta" type="button">
+            <span>Compose your email</span>
             <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
-          </a>
+          </button>
           <p class="sr-only" aria-live="polite" data-compose-status></p>
         </form>
 
@@ -348,20 +416,6 @@
   </main>
 
   <footer class="footer shell">
-    <div class="footer-toolkit">
-      <span class="toolkit-label">Toolkit</span>
-      <ul class="toolkit-list" aria-label="Tools and practices">
-        <li>HTML &amp; CSS</li>
-        <li>JavaScript &amp; TypeScript</li>
-        <li>React &amp; Next.js</li>
-        <li>APIs &amp; WordPress</li>
-        <li>Full-stack workflows</li>
-        <li>Python &amp; data</li>
-        <li>Playwright &amp; Firecrawl</li>
-        <li>Fedora Linux</li>
-        <li>Git &amp; GitHub</li>
-      </ul>
-    </div>
     <div class="footer-row">
       <p>© 2026 Selneker Dino</p>
       <ul class="footer-links" aria-label="Elsewhere">
@@ -447,14 +501,14 @@
   <dialog class="demo" id="dialog-agents" aria-labelledby="dialog-agents-title" aria-describedby="dialog-agents-desc">
     <div class="demo-stage" style="--ratio: 1.55623">
       <button class="demo-close" type="button" aria-label="Close dialog" data-dialog-close><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
-      <img class="demo-image" src="assets/img/capability-agents-1024.webp" width="1024" height="658" loading="lazy" decoding="async" alt="Agent workflow window showing six steps: Brief, Research, Plan, Implement, Review, and Harden.">
+      <img class="demo-image" src="assets/img/omniflow-architecture.svg" width="1024" height="658" loading="lazy" decoding="async" alt="OmniFlow architecture diagram in a desktop window: Android Kotlin app with two WebViews, ML Kit OCR, Kotlin Executor and Room, linked through UniFFI to the Rust core, with host CLI tooling. Marked Phase 1 architecture design only.">
       <div class="demo-copy sr-only">
-        <h2 id="dialog-agents-title">AI Agent Orchestration</h2>
-        <p id="dialog-agents-desc">AI agents working together to build digital products.</p>
+        <h2 id="dialog-agents-title">Multi-platform Microtask Automation</h2>
+        <p id="dialog-agents-desc">omniFlow-cli — multi-platform microtask automation system in architecture and design development.</p>
         <ul>
-          <li>Brief, research, and planning</li>
-          <li>Implementation and code review</li>
-          <li>Security review and hardening</li>
+          <li>Architecture and design phase: design only, initial repository setup, nothing implemented yet</li>
+          <li>Android Kotlin app and Rust core via UniFFI, with dual WebViews, ML Kit OCR, Room, and typed executor commands</li>
+          <li>Host CLI simulator and replay tooling for deterministic tests</li>
         </ul>
       </div>
     </div>

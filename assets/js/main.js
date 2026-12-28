@@ -5,6 +5,7 @@ import { initDialogs } from './dialog.js';
 import { initCopyEmail } from './copy.js';
 import { initContact } from './contact.js';
 import { initGithub } from './github.js';
+import { initClickEffect } from './click-effect.js';
 
 function boot() {
   initTheme();
@@ -25,6 +26,12 @@ function boot() {
   initCopyEmail();
   initContact();
   initGithub();
+
+  try {
+    initClickEffect();
+  } catch (error) {
+    /* Click effects are decorative; never let them break navigation or forms. */
+  }
 }
 
 if (document.readyState === 'loading') {
