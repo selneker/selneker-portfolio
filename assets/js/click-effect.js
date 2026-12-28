@@ -24,16 +24,21 @@ export function initClickEffect() {
   }
 
   function playClickSound() {
-    if (!sounds.length) {
-      const fallback = new Audio(AUDIO_URL);
-      fallback.preload = 'none';
-      fallback.volume = AUDIO_VOLUME;
-      play(fallback);
-      return;
+    try {
+      if (typeof Audio !== 'function') return;
+      if (!sounds.length) {
+        const fallback = new Audio(AUDIO_URL);
+        fallback.preload = 'none';
+        fallback.volume = AUDIO_VOLUME;
+        play(fallback);
+        return;
+      }
+      const audio = sounds[soundIndex];
+      soundIndex = (soundIndex + 1) % sounds.length;
+      play(audio);
+    } catch (error) {
+      /* Audio is optional and must never block the click effect. */
     }
-    const audio = sounds[soundIndex];
-    soundIndex = (soundIndex + 1) % sounds.length;
-    play(audio);
   }
 
   fetch(AUDIO_URL)
@@ -49,7 +54,9 @@ export function initClickEffect() {
         audio.volume = AUDIO_VOLUME;
         sounds.push(audio);
       }
-      window.addEventListener('pagehide', () => URL.revokeObjectURL(src), { once: true });
+      window.addEventListener('pagehide', (event) => {
+        if (!event.persisted) URL.revokeObjectURL(src);
+      });
     })
     .catch(() => {
       /* A missing or blocked sound is non-essential; clicks keep working silently. */
@@ -203,7 +210,7 @@ export function initClickEffect() {
       y = rect.top + rect.height / 2;
     }
 
-    playClickSound();
     burst(x, y);
+    playClickSound();
   }, { passive: true });
 }

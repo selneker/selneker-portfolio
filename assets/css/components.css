@@ -493,6 +493,57 @@
   }
 }
 
+.compose-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.compose-label {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 720;
+  line-height: 1.3;
+}
+
+.compose-input {
+  display: block;
+  width: 100%;
+  min-height: 112px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 550;
+  line-height: 1.5;
+  resize: vertical;
+  transition: background-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
+}
+
+.compose-input::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+
+.compose-warning {
+  color: var(--soft);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.compose-input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .compose-input:hover {
+    background: var(--field-hover);
+  }
+}
+
 .compose-cta {
   width: 100%;
   min-height: 48px;
@@ -534,6 +585,10 @@
     padding: 8px 8px;
     font-size: 13px;
     letter-spacing: -0.01em;
+  }
+
+  .compose-input {
+    min-height: 120px;
   }
 }
 
@@ -682,20 +737,14 @@
   }
 }
 
-/* ---------- Footer contents ---------- */
-.toolkit-label {
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 720;
-}
-
-.toolkit-list {
+/* ---------- Skills ---------- */
+.skill-list {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.toolkit-list li {
+.skill-list li {
   display: inline-flex;
   align-items: center;
   height: 28px;
@@ -710,6 +759,7 @@
   transition: background-color 0.25s var(--ease-out);
 }
 
+/* ---------- Footer contents ---------- */
 .footer-links {
   display: flex;
   gap: 4px;

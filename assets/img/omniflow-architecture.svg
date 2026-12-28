@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="658" viewBox="0 0 1024 658" role="img" aria-labelledby="title desc">
+  <title id="title">OmniFlow system architecture — design phase</title>
+  <desc id="desc">Design-only architecture: an Android Kotlin app with two WebView slots, ML Kit OCR, a Kotlin Executor and Room, connected through UniFFI to a Rust core, plus host-only CLI simulator tooling.</desc>
+  <defs>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="18" flood-color="#000000" flood-opacity="0.10"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 8 4 0 8Z" fill="#59595e"/>
+    </marker>
+    <style>
+      .sans { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+      .title { font-size: 15px; font-weight: 650; fill: #59595e; }
+      .heading { font-size: 13px; font-weight: 700; fill: #1d1d1f; }
+      .sub { font-size: 10.5px; font-weight: 500; fill: #59595e; }
+      .item { font-size: 11px; font-weight: 650; fill: #1d1d1f; }
+      .detail { font-size: 10px; font-weight: 500; fill: #59595e; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <rect width="1024" height="658" fill="#efefef"/>
+  <rect x="56" y="48" width="912" height="562" rx="30" fill="#ffffff" filter="url(#shadow)"/>
+
+  <!-- Window chrome -->
+  <g class="sans">
+    <circle cx="88" cy="78" r="4.5" fill="#e4e4e6"/>
+    <circle cx="104" cy="78" r="4.5" fill="#e4e4e6"/>
+    <circle cx="120" cy="78" r="4.5" fill="#e4e4e6"/>
+    <text x="512" y="83" text-anchor="middle" class="title">OmniFlow — system architecture</text>
+    <line x1="56" y1="108" x2="968" y2="108" stroke="#e4e4e6" stroke-width="1"/>
+    <line x1="56" y1="562" x2="968" y2="562" stroke="#e4e4e6" stroke-width="1"/>
+    <text x="512" y="586" text-anchor="middle" class="sub">Phase 1 · architecture design only — initial repository setup; nothing implemented or device-verified</text>
+  </g>
+
+  <!-- Kotlin application -->
+  <g class="sans">
+    <rect x="88" y="132" width="386" height="342" rx="18" fill="#f7f7f8" stroke="#e4e4e6"/>
+    <text x="108" y="160" class="heading">Android Kotlin app · :app</text>
+    <text x="108" y="177" class="sub">Kotlin owns the device, WebViews and UI</text>
+
+    <g>
+      <rect x="104" y="194" width="354" height="38" rx="10" fill="#ffffff" stroke="#e4e4e6"/>
+      <text x="118" y="211" class="item">MainActivity.kt</text>
+      <text x="118" y="224" class="detail">platform tabs · status · live logs</text>
+    </g>
+    <g>
+      <rect x="104" y="240" width="354" height="38" rx="10" fill="#ffffff" stroke="#e4e4e6"/>
+      <text x="118" y="257" class="item">BotForegroundService.kt</text>
+      <text x="118" y="270" class="detail">foreground lifecycle · notification · tick loop</text>
+    </g>
+    <g>
+      <rect x="104" y="286" width="354" height="38" rx="10" fill="#ffffff" stroke="#e4e4e6"/>
+      <text x="118" y="303" class="item">WebViewController.kt</text>
+      <text x="118" y="316" class="detail">two WebView slots · page lifecycle · bitmap capture</text>
+    </g>
+    <g>
+      <rect x="104" y="332" width="354" height="38" rx="10" fill="#ffffff" stroke="#e4e4e6"/>
+      <text x="118" y="349" class="item">OcrProcessor.kt</text>
+      <text x="118" y="362" class="detail">Google ML Kit OCR · text and coordinates</text>
+    </g>
+    <g>
+      <rect x="104" y="378" width="354" height="38" rx="10" fill="#ffffff" stroke="#e4e4e6"/>
+      <text x="118" y="395" class="item">Kotlin Executor</text>
+      <text x="118" y="408" class="detail mono">LoadUrl · TapCoordinate · InjectJs · Sleep</text>
+    </g>
+    <g>
+      <rect x="104" y="424" width="354" height="38" rx="10" fill="#ffffff" stroke="#e4e4e6"/>
+      <text x="118" y="441" class="item">Room</text>
+      <text x="118" y="454" class="detail">local source of truth · durable state and sessions</text>
+    </g>
+  </g>
+
+  <!-- Rust core -->
+  <g class="sans">
+    <rect x="550" y="132" width="386" height="342" rx="18" fill="#f7f7f8" stroke="#e4e4e6"/>
+    <text x="570" y="160" class="heading">Rust core · libbot_core.so</text>
+    <text x="570" y="177" class="sub">Rust decides what to do next; it never drives Android APIs or WebViews</text>
+
+    <g>
+      <rect x="566" y="194" width="354" height="58" rx="10" fill="#ffffff" stroke="#e4e4e6"/>
+      <text x="580" y="212" class="item mono">omniflow-core</text>
+      <text x="580" y="227" class="detail">task validation · state machine · scheduling · policy</text>
+      <text x="580" y="241" class="detail">workflow orchestration · retries · timeouts</text>
+    </g>
+    <g>
+      <rect x="566" y="260" width="354" height="58" rx="10" fill="#ffffff" stroke="#e4e4e6"/>
+      <text x="580" y="278" class="item mono">omniflow-platform</text>
+      <text x="580" y="293" class="detail">platform adapters · PR.SOCIAL · Instagram / SN</text>
+      <text x="580" y="307" class="detail">capabilities · origin and helper descriptors · limits</text>
+    </g>
+    <g>
+      <rect x="566" y="326" width="354" height="58" rx="10" fill="#ffffff" stroke="#e4e4e6"/>
+      <text x="580" y="344" class="item mono">omniflow-analysis</text>
+      <text x="580" y="359" class="detail">OCR normalization · screen interpretation</text>
+      <text x="580" y="373" class="detail">report projection · best-effort redaction</text>
+    </g>
+    <g>
+      <rect x="566" y="392" width="354" height="58" rx="10" fill="#ffffff" stroke="#e4e4e6"/>
+      <text x="580" y="410" class="item mono">omniflow-ffi</text>
+      <text x="580" y="425" class="detail">UniFFI surface only · libbot_core.so</text>
+      <text x="580" y="439" class="detail">typed DTOs · effect and executor command contracts</text>
+    </g>
+  </g>
+
+  <!-- UniFFI boundary -->
+  <g class="sans">
+    <line x1="478" y1="304" x2="546" y2="304" stroke="#59595e" stroke-width="1.5" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <rect x="482" y="264" width="60" height="24" rx="12" fill="#ffffff" stroke="#e4e4e6"/>
+    <text x="512" y="280" text-anchor="middle" class="detail" style="font-weight:650;fill:#1d1d1f">UniFFI</text>
+    <text x="512" y="257" text-anchor="middle" class="detail">:core-bridge</text>
+    <text x="512" y="326" text-anchor="middle" class="detail">typed DTOs</text>
+  </g>
+
+  <!-- Lower row: WebViews and host tooling -->
+  <g class="sans">
+    <rect x="88" y="490" width="386" height="52" rx="14" fill="#e2f0ff" stroke="#b9dcff"/>
+    <text x="108" y="511" class="item" style="fill:#0061c2">Dual integrated WebViews</text>
+    <text x="108" y="527" class="detail">PR.SOCIAL (pr_social.js) · Instagram / SN (instagram.js)</text>
+
+    <rect x="550" y="490" width="386" height="52" rx="14" fill="#ffffff" stroke="#e4e4e6"/>
+    <text x="570" y="511" class="item">Host tooling · omniflow-cli (not shipped in app)</text>
+    <text x="570" y="527" class="detail">simulator · replay · fixtures for deterministic host tests</text>
+  </g>
+</svg>

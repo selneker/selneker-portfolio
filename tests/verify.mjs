@@ -154,6 +154,22 @@ group('desktop content and layout');
       projectTitles: [...document.querySelectorAll('.project-title')].map((el) => el.textContent.trim()),
       projectOrder: [...document.querySelectorAll('.project')].map((el) => el.id || el.getAttribute('aria-labelledby')),
       externalHosts: [...new Set([...document.querySelectorAll('a[href^="http"]')].map((a) => new URL(a.href).host))],
+      firstMainSection: document.querySelector('main')?.firstElementChild?.id,
+      skillsTitle: text('#skills-title'),
+      skillCategories: [...document.querySelectorAll('.skill-category')].map((el) => el.textContent.trim()),
+      skillColumns: getComputedStyle(document.querySelector('.skills-grid')).gridTemplateColumns.split(' ').length,
+      skillItems: [...document.querySelectorAll('.skill-list li')].map((el) => el.textContent.trim()),
+      agentsCard: {
+        name: text('#card-agents .project-name'),
+        title: text('#project-agents-title'),
+        chip: text('#card-agents .chip'),
+        desc: text('#card-agents .project-desc'),
+        icon: document.querySelector('#card-agents .project-icon')?.getAttribute('src'),
+        media: document.querySelector('#card-agents .project-media img')?.getAttribute('src'),
+        mediaAlt: document.querySelector('#card-agents .project-media img')?.getAttribute('alt') || '',
+        button: text('#card-agents .project-link'),
+      },
+      footerToolkit: document.querySelector('.footer-toolkit') !== null || document.querySelector('.footer')?.textContent.includes('Toolkit'),
     };
   });
 
@@ -167,11 +183,16 @@ group('desktop content and layout');
   check('five project cards in approved order', JSON.stringify(initial.projectTitles) === JSON.stringify([
     'Staoky',
     'Fondeo',
-    'AI Agent Orchestration',
+    'Multi-platform Microtask Automation',
     'Web Scraping & Automation',
     'AI-Assisted Security Review',
   ]), JSON.stringify(initial.projectTitles));
   check('external hosts are only verified sites', initial.externalHosts.every((host) => ['github.com', 'staoky.fondeo.store', 'fondeo.store'].includes(host)), JSON.stringify(initial.externalHosts));
+  check('Engineering & Technical Skills is the first main section after the hero', initial.firstMainSection === 'skills' && initial.skillsTitle === 'Engineering & Technical Skills', JSON.stringify({ first: initial.firstMainSection, title: initial.skillsTitle }));
+  check('six skill categories use a three-column desktop grid', JSON.stringify(initial.skillCategories) === JSON.stringify(['Frontend', 'Backend & APIs', 'Databases', 'AI & Orchestration', 'Automation', 'Infrastructure & DevOps']) && initial.skillColumns === 3, JSON.stringify({ categories: initial.skillCategories, columns: initial.skillColumns }));
+  check('skill labels match verified technologies', JSON.stringify(initial.skillItems) === JSON.stringify(['HTML', 'CSS', 'JavaScript', 'TypeScript', 'React', 'Next.js', 'Rust', 'Python', 'Hono', 'REST APIs', 'PostgreSQL', 'Neon', 'SQL', 'AI Agents', 'LLM Integration', 'Context Engineering', 'Playwright', 'Firecrawl', 'Linux', 'Fedora', 'Git', 'GitHub', 'Cloudflare', 'Render']), JSON.stringify(initial.skillItems));
+  check('old footer toolkit block is gone', initial.footerToolkit === false);
+  check('Microtask Automation card presents omniFlow-cli truthfully', initial.agentsCard.title === 'Multi-platform Microtask Automation' && initial.agentsCard.name === 'omniFlow-cli' && initial.agentsCard.chip === 'Project' && initial.agentsCard.desc === 'Multi-platform microtask automation system in architecture and design development. Initial repository setup.' && initial.agentsCard.icon === 'assets/img/icons/orchestration.svg' && initial.agentsCard.media === 'assets/img/omniflow-architecture.svg' && initial.agentsCard.mediaAlt.includes('Phase 1 architecture design only') && initial.agentsCard.button === 'See the architecture', JSON.stringify(initial.agentsCard));
 
   const geometry = await page.evaluate(() => {
     const rect = (sel) => {
@@ -564,46 +585,195 @@ group('desktop interactions');
 
   /* Contact composer -------------------------------------------------- */
   await centerElement(page, '#compose-form');
-  const composeInitial = await page.evaluate(() => ({
-    href: document.getElementById('compose-cta').getAttribute('href'),
-    aria: document.getElementById('compose-cta').getAttribute('aria-label'),
-    label: document.querySelector('[data-compose-label]').textContent,
-    checkedInquiry: document.querySelector('input[name="inquiry"]:checked')?.value,
-    checkedTopic: document.querySelector('input[name="topic"]:checked')?.value,
-  }));
-  check('composer starts with Freelance work + AI agents', composeInitial.checkedInquiry === 'Freelance work' && composeInitial.checkedTopic === 'AI agents' && composeInitial.label === 'Email about AI agents' && composeInitial.aria.includes('AI agents') && composeInitial.href.startsWith('mailto:selneker@fondeo.store?subject='), JSON.stringify(composeInitial));
+  const composeInitial = await page.evaluate(() => {
+    const cta = document.getElementById('compose-cta');
+    const textarea = document.getElementById('compose-description');
+    return {
+      tag: cta.tagName,
+      type: cta.getAttribute('type'),
+      href: cta.getAttribute('href'),
+      label: cta.textContent.replace(/\s+/g, ' ').trim(),
+      textareaLabel: document.querySelector('label[for="compose-description"]')?.textContent.trim(),
+      placeholder: textarea?.getAttribute('placeholder'),
+      value: textarea?.value,
+      checkedInquiry: document.querySelector('input[name="inquiry"]:checked')?.value,
+      checkedTopic: document.querySelector('input[name="topic"]:checked')?.value,
+    };
+  });
+  check('composer starts with Freelance work + AI agents and a non-submitting compose button', composeInitial.tag === 'BUTTON' && composeInitial.type === 'button' && composeInitial.href === null && composeInitial.label === 'Compose your email' && composeInitial.checkedInquiry === 'Freelance work' && composeInitial.checkedTopic === 'AI agents', JSON.stringify(composeInitial));
+  check('project description field starts empty with accessible label and placeholder', composeInitial.textareaLabel === 'Tell me about your project' && composeInitial.placeholder === 'Briefly describe what you have in mind...' && composeInitial.value === '', JSON.stringify(composeInitial));
+
+  await page.evaluate(() => {
+    window.__mailtos = [];
+    window.__originalAnchorClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function captureMailto() {
+      window.__mailtos.push(this.getAttribute('href'));
+    };
+  });
 
   await page.locator('label[for="inquiry-collaboration"]').click();
   await page.locator('label[for="topic-web"]').click();
   const composeUpdated = await page.evaluate(() => ({
-    href: document.getElementById('compose-cta').getAttribute('href'),
-    decoded: decodeURIComponent(document.getElementById('compose-cta').getAttribute('href')),
-    aria: document.getElementById('compose-cta').getAttribute('aria-label'),
-    label: document.querySelector('[data-compose-label]').textContent,
+    checkedInquiry: document.querySelector('input[name="inquiry"]:checked')?.value,
+    checkedTopic: document.querySelector('input[name="topic"]:checked')?.value,
+    label: document.getElementById('compose-cta').textContent.replace(/\s+/g, ' ').trim(),
     status: document.querySelector('[data-compose-status]').textContent,
   }));
-  check('composer updates CTA label, aria-label and mailto subject', composeUpdated.label === 'Email about Web development' && composeUpdated.aria === 'Email Selneker about Web development (Collaboration)' && composeUpdated.decoded.includes('subject=Collaboration — Web development'), JSON.stringify(composeUpdated));
-  check('composer announces draft updates', composeUpdated.status === 'Email draft updated: Collaboration about Web development.', composeUpdated.status);
+  check('selecting inquiry and topic keeps the button label and announces draft updates', composeUpdated.checkedInquiry === 'Collaboration' && composeUpdated.checkedTopic === 'Web development' && composeUpdated.label === 'Compose your email' && composeUpdated.status === 'Email draft updated: Collaboration about Web development.', JSON.stringify(composeUpdated));
+
+  await page.locator('#compose-description').fill('A small dashboard for project requests.');
+  await page.locator('#compose-cta').click();
+  const composed = await page.evaluate(() => {
+    const url = window.__mailtos.at(-1) || '';
+    const [head, query = ''] = url.split('?');
+    const params = new URLSearchParams(query);
+    return {
+      url,
+      head,
+      subject: params.get('subject'),
+      body: params.get('body'),
+      dataMailto: document.getElementById('compose-cta').dataset.mailto,
+      length: url.length,
+    };
+  });
+  check('Compose your email generates an encoded mailto for the selected inquiry and topic', composed.head === 'mailto:selneker@fondeo.store' && composed.subject === 'Collaboration — Web development' && composed.url === composed.dataMailto && composed.length <= 1900, JSON.stringify({ head: composed.head, subject: composed.subject, length: composed.length }));
+  check('generated email body contains inquiry, topic, description and professional closing', composed.body === "Hello Selneker,\n\nI'm reaching out regarding: Collaboration.\n\nTopic: Web development.\n\nProject description:\nA small dashboard for project requests.\n\nI'd like to discuss this project with you.\n\nBest regards.", JSON.stringify(composed.body));
 
   await page.locator('#topic-web').focus();
   await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(80);
   const arrowTopic = await page.evaluate(() => ({
     checked: document.querySelector('input[name="topic"]:checked')?.value,
-    label: document.querySelector('[data-compose-label]').textContent,
+    status: document.querySelector('[data-compose-status]').textContent,
   }));
-  check('arrow keys move within the topic radio group', arrowTopic.checked === 'APIs & backend' && arrowTopic.label === 'Email about APIs & backend', JSON.stringify(arrowTopic));
+  check('arrow keys move within the topic radio group', arrowTopic.checked === 'APIs & backend' && arrowTopic.status === 'Email draft updated: Collaboration about APIs & backend.', JSON.stringify(arrowTopic));
 
   await page.locator('#inquiry-collaboration').focus();
   await page.keyboard.press('ArrowDown');
   await page.waitForTimeout(80);
   const arrowInquiry = await page.evaluate(() => ({
     checked: document.querySelector('input[name="inquiry"]:checked')?.value,
-    label: document.querySelector('[data-compose-label]').textContent,
-    href: document.getElementById('compose-cta').getAttribute('href'),
-    aria: document.getElementById('compose-cta').getAttribute('aria-label'),
+    status: document.querySelector('[data-compose-status]').textContent,
   }));
-  check('arrow keys move within the inquiry radio group', arrowInquiry.checked === 'Opportunity' && arrowInquiry.label === 'Email about APIs & backend' && decodeURIComponent(arrowInquiry.href).includes('subject=Opportunity — APIs & backend') && arrowInquiry.aria === 'Email Selneker about APIs & backend (Opportunity)', JSON.stringify(arrowInquiry));
+  check('arrow keys move within the inquiry radio group', arrowInquiry.checked === 'Opportunity' && arrowInquiry.status === 'Email draft updated: Opportunity about APIs & backend.', JSON.stringify(arrowInquiry));
+
+  await page.locator('#compose-description').fill('');
+  await page.locator('#compose-cta').click();
+  const emptyDescription = await page.evaluate(() => {
+    const url = window.__mailtos.at(-1) || '';
+    const params = new URLSearchParams(url.split('?')[1] || '');
+    return { subject: params.get('subject'), body: params.get('body'), head: url.split('?')[0], length: url.length };
+  });
+  check('empty description still composes a clean mailto without an empty description block', emptyDescription.head === 'mailto:selneker@fondeo.store' && emptyDescription.subject === 'Opportunity — APIs & backend' && !emptyDescription.body.includes('Project description:') && emptyDescription.body.includes("I'd like to discuss this project with you.") && emptyDescription.body.endsWith('Best regards.'), JSON.stringify(emptyDescription));
+
+  await page.locator('#compose-description').evaluate((el) => {
+    el.value = 'Long project brief '.repeat(400);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.locator('#compose-cta').click();
+  const longDescription = await page.evaluate(() => {
+    const url = window.__mailtos.at(-1) || '';
+    const params = new URLSearchParams(url.split('?')[1] || '');
+    const body = params.get('body') || '';
+    const warning = document.getElementById('compose-warning');
+    const input = document.getElementById('compose-description');
+    return {
+      length: url.length,
+      subject: params.get('subject'),
+      body,
+      warning: warning.textContent,
+      warningHidden: warning.hidden,
+      inputLength: input.value.length,
+      hasDescription: body.includes('Project description:'),
+      ends: body.endsWith('Best regards.'),
+      decoded: body.length,
+    };
+  });
+  check('long descriptions are bounded to keep the mailto URL valid', longDescription.length > 0 && longDescription.length <= 1900 && longDescription.subject === 'Opportunity — APIs & backend' && longDescription.hasDescription && longDescription.ends && longDescription.decoded > 0, JSON.stringify(longDescription));
+  check('truncated long descriptions show an accessible warning and preserve the textarea', longDescription.length <= 1900 && longDescription.warningHidden === false && longDescription.warning.includes('Project description shortened to fit the email link') && longDescription.warning.includes('full text is preserved above') && longDescription.inputLength === 'Long project brief '.repeat(400).length && longDescription.body.includes('…\n\nI\'d like to discuss'), JSON.stringify({ warning: longDescription.warning, warningHidden: longDescription.warningHidden, inputLength: longDescription.inputLength }));
+
+  await page.locator('#compose-description').evaluate((el, value) => {
+    el.value = value;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }, '漢'.repeat(600));
+  await page.locator('#compose-cta').click();
+  const cjkDescription = await page.evaluate(() => {
+    const url = window.__mailtos.at(-1) || '';
+    const params = new URLSearchParams(url.split('?')[1] || '');
+    const body = params.get('body') || '';
+    const description = body.split('Project description:\n')[1]?.split('\n\nI\'d like')[0] || '';
+    const warning = document.getElementById('compose-warning');
+    const input = document.getElementById('compose-description');
+    const kept = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(description.replace(/…$/, ''))].map(({ segment }) => segment);
+    return {
+      length: url.length,
+      description,
+      keptCount: kept.length,
+      allKept: kept.every((unit) => unit === '漢'),
+      endsWithEllipsis: description.endsWith('…'),
+      warning: warning.textContent,
+      warningHidden: warning.hidden,
+      inputLength: input.value.length,
+    };
+  });
+  check('CJK descriptions truncate at grapheme boundaries with a warning and bounded URL', cjkDescription.length <= 1900 && cjkDescription.keptCount > 0 && cjkDescription.keptCount < 600 && cjkDescription.allKept && cjkDescription.endsWithEllipsis && cjkDescription.warningHidden === false && cjkDescription.warning.includes('Project description shortened') && cjkDescription.inputLength === 600, JSON.stringify({ length: cjkDescription.length, keptCount: cjkDescription.keptCount, allKept: cjkDescription.allKept, warningHidden: cjkDescription.warningHidden }));
+
+  await page.locator('#compose-description').evaluate((el, value) => {
+    el.value = value;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }, '👨‍👩‍👧‍👦'.repeat(100));
+  await page.locator('#compose-cta').click();
+  const zwjDescription = await page.evaluate(() => {
+    const url = window.__mailtos.at(-1) || '';
+    const params = new URLSearchParams(url.split('?')[1] || '');
+    const body = params.get('body') || '';
+    const description = body.split('Project description:\n')[1]?.split('\n\nI\'d like')[0] || '';
+    const warning = document.getElementById('compose-warning');
+    const input = document.getElementById('compose-description');
+    const kept = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(description.replace(/…$/, ''))].map(({ segment }) => segment);
+    return {
+      length: url.length,
+      description,
+      keptCount: kept.length,
+      allComplete: kept.every((unit) => unit === '👨‍👩‍👧‍👦'),
+      wellFormed: description.isWellFormed(),
+      endsWithEllipsis: description.endsWith('…'),
+      warningHidden: warning.hidden,
+      warning: warning.textContent,
+      inputLength: input.value.length,
+    };
+  });
+  check('ZWJ emoji descriptions keep complete grapheme clusters and stay within the URL limit', zwjDescription.length <= 1900 && zwjDescription.keptCount > 0 && zwjDescription.keptCount < 100 && zwjDescription.allComplete && zwjDescription.wellFormed && zwjDescription.endsWithEllipsis && zwjDescription.warningHidden === false && zwjDescription.inputLength === '👨‍👩‍👧‍👦'.repeat(100).length, JSON.stringify({ length: zwjDescription.length, keptCount: zwjDescription.keptCount, allComplete: zwjDescription.allComplete, wellFormed: zwjDescription.wellFormed }));
+
+  const malformedDescription = await page.evaluate(() => {
+    const input = document.getElementById('compose-description');
+    input.value = '\ud800';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    document.getElementById('compose-cta').click();
+    const url = window.__mailtos.at(-1) || '';
+    const params = new URLSearchParams(url.split('?')[1] || '');
+    const warning = document.getElementById('compose-warning');
+    return {
+      url,
+      length: url.length,
+      body: params.get('body') || '',
+      warning: warning.textContent,
+      warningHidden: warning.hidden,
+      inputLength: input.value.length,
+    };
+  });
+  check('malformed surrogate input is sanitized with feedback instead of crashing', malformedDescription.url.startsWith('mailto:selneker@fondeo.store?') && malformedDescription.length <= 1900 && malformedDescription.body.includes('\ufffd') && malformedDescription.warningHidden === false && malformedDescription.warning.includes('invalid characters were replaced') && malformedDescription.inputLength === 1, JSON.stringify({ length: malformedDescription.length, warning: malformedDescription.warning, warningHidden: malformedDescription.warningHidden }));
+
+  await page.locator('#compose-description').fill('');
+  const clearedWarning = await page.evaluate(() => {
+    const warning = document.getElementById('compose-warning');
+    return { hidden: warning.hidden, text: warning.textContent };
+  });
+  check('editing the description clears the warning', clearedWarning.hidden === true && clearedWarning.text === '', JSON.stringify(clearedWarning));
+
+  await page.evaluate(() => {
+    HTMLAnchorElement.prototype.click = window.__originalAnchorClick;
+  });
 
   /* Dialogs ------------------------------------------------------------ */
   for (const dialogId of ['dialog-agents', 'dialog-automation', 'dialog-security']) {
@@ -655,6 +825,26 @@ group('desktop interactions');
   await centerElement(page, '[data-dialog-open="dialog-agents"]');
   await agentsOpener.click();
   await page.waitForTimeout(450);
+  const agentsVisual = await page.evaluate(() => {
+    const dialog = document.getElementById('dialog-agents');
+    const image = dialog.querySelector('.demo-image');
+    const rect = image.getBoundingClientRect();
+    const style = getComputedStyle(image);
+    return {
+      src: image.getAttribute('src'),
+      alt: image.getAttribute('alt') || '',
+      naturalWidth: image.naturalWidth,
+      naturalHeight: image.naturalHeight,
+      width: rect.width,
+      height: rect.height,
+      display: style.display,
+      visibility: style.visibility,
+      opacity: style.opacity,
+      title: dialog.querySelector('h2')?.textContent.trim(),
+      description: dialog.querySelector('p')?.textContent.trim(),
+    };
+  });
+  check('omniFlow dialog visibly presents the architecture design diagram', agentsVisual.src === 'assets/img/omniflow-architecture.svg' && agentsVisual.alt.includes('Phase 1 architecture design only') && agentsVisual.naturalWidth === 1024 && agentsVisual.naturalHeight === 658 && agentsVisual.width > 400 && agentsVisual.height > 200 && agentsVisual.display !== 'none' && agentsVisual.visibility === 'visible' && agentsVisual.opacity !== '0' && agentsVisual.title === 'Multi-platform Microtask Automation' && agentsVisual.description.includes('architecture and design development'), JSON.stringify(agentsVisual));
   await page.mouse.click(24, 24);
   await page.waitForTimeout(300);
   let agentDialog = await page.evaluate(() => ({
@@ -744,6 +934,8 @@ group('tablet 768');
       dock: r('.dock-bar'), dockDisplay: getComputedStyle(document.querySelector('.dock-bar')).display,
       mobileDockDisplay: getComputedStyle(document.querySelector('.mobile-dock')).display,
       h1Size: getComputedStyle(document.querySelector('.hero-title')).fontSize,
+      skillColumns: getComputedStyle(document.querySelector('.skills-grid')).gridTemplateColumns.split(' ').length,
+      skillRows: [...document.querySelectorAll('.skill-group')].map((el) => Math.round(el.getBoundingClientRect().top)),
     };
   });
   check('tablet has no horizontal overflow', layout.docW === layout.innerW, `${layout.docW}/${layout.innerW}`);
@@ -752,6 +944,7 @@ group('tablet 768');
   check('flagship spans both columns', layout.flagship.w > 700 && layout.flagship.w > layout.fondeo.w * 1.9, JSON.stringify(layout.flagship));
   check('secondary cards form a 2x2 grid', approx(layout.fondeo.w, layout.agents.w, 1) && approx(layout.fondeo.w, layout.security.w, 1) && approx(layout.fondeo.y, layout.agents.y, 1) && approx(layout.automation.y, layout.security.y, 1) && layout.security.y > layout.fondeo.y + 100 && layout.fondeo.x < layout.agents.x, JSON.stringify(layout));
   check('tablet h1 scales between mobile and desktop', parseFloat(layout.h1Size) > 34 && parseFloat(layout.h1Size) < 60, layout.h1Size);
+  check('tablet skills grid uses two columns', layout.skillColumns === 2 && layout.skillRows.every((top, index) => index === 0 || Math.abs(top - layout.skillRows[Math.floor(index / 2) * 2]) < 2), JSON.stringify({ columns: layout.skillColumns, rows: layout.skillRows }));
 
   await centerElement(page, '#contact');
   const contact = await page.evaluate(() => {
@@ -804,6 +997,8 @@ group('mobile 390');
       dockDisplay: getComputedStyle(document.querySelector('.dock-bar')).display,
       hero: r('.hero'), arch: r('.arch'), h1: r('.hero-title'), h1Size: getComputedStyle(document.querySelector('.hero-title')).fontSize,
       projectsTitle: r('#projects-title'),
+      skillsTitle: r('#skills-title'),
+      skillColumns: getComputedStyle(document.querySelector('.skills-grid')).gridTemplateColumns.split(' ').length,
       cards: [...document.querySelectorAll('.project')].map((el) => { const b = el.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width) }; }),
     };
   });
@@ -812,6 +1007,7 @@ group('mobile 390');
   check('mobile hero badge sits centred at the top', approx(top.badge.x + top.badge.w / 2, 195, 1) && top.badge.y === 16, JSON.stringify(top.badge));
   check('mobile arch geometry is 358x192', top.arch.w === 358 && top.arch.h === 192, JSON.stringify(top.arch));
   check('mobile projects stack in one column', top.cards.every((card) => card.w > 330) && top.cards.every((card, index) => index === 0 || card.y > top.cards[index - 1].y + 100), JSON.stringify(top.cards));
+  check('mobile skills section stacks in one column before projects', top.skillColumns === 1 && top.skillsTitle.y < top.projectsTitle.y && top.skillsTitle.w > 250, JSON.stringify({ skills: top.skillsTitle, projects: top.projectsTitle, columns: top.skillColumns }));
   check('mobile dock starts hidden and desktop dock is off', !top.mobileDockClass.includes('is-visible') && top.mobileDockVisibility === 'hidden' && top.dockDisplay === 'none', JSON.stringify(top));
 
   await scrollInstant(page, 700);
@@ -859,6 +1055,7 @@ group('mobile 390');
     return {
       compose: r('.compose-card'), topicGridCols: topics[0], topicLabels, seg,
       cards: [...document.querySelectorAll('.contact-link')].map((el) => ({ w: Math.round(el.getBoundingClientRect().width), h: Math.round(el.getBoundingClientRect().height) })),
+      textarea: r('.compose-input'),
       email: r('.email-card'), docW: document.documentElement.scrollWidth,
     };
   });
@@ -867,6 +1064,7 @@ group('mobile 390');
   check('mobile topic labels fit without clipping', contact.topicLabels.every((label) => label.sw <= label.w + 1 && label.sh <= label.h + 1), JSON.stringify(contact.topicLabels));
   check('mobile segmented inquiry control has no clipped labels', contact.seg.every((label) => label.sw <= label.cw + 1), JSON.stringify(contact.seg));
   check('mobile contact cards keep a compact two-row height', contact.cards.every((card) => card.h >= 80 && card.h <= 120), JSON.stringify(contact.cards));
+  check('mobile project description textarea is comfortable and full width', contact.textarea.w === 318 && contact.textarea.h >= 120, JSON.stringify(contact.textarea));
 
   await page.locator('#contact [data-copy-email]').scrollIntoViewIfNeeded();
   await page.locator('#contact [data-copy-email]').click();
@@ -957,7 +1155,7 @@ group('small phone 320');
 
   await centerElement(page, '#contact');
   const contact = await page.evaluate(() => {
-    const overflow = [...document.querySelectorAll('.segmented label, .topic label, .btn, .hero-title, .contact-link-title, .email-address')]
+    const overflow = [...document.querySelectorAll('.segmented label, .topic label, .btn, .hero-title, .contact-link-title, .email-address, .compose-input')]
       .filter((el) => el.scrollWidth > el.clientWidth + 1)
       .map((el) => ({ cls: el.className, text: el.textContent.trim().slice(0, 30), sw: el.scrollWidth, cw: el.clientWidth }));
     return { overflow, composeW: Math.round(document.querySelector('.compose-card').getBoundingClientRect().width), docW: document.documentElement.scrollWidth };
@@ -1203,7 +1401,7 @@ group('dock hover and phase 4.1 media');
   const expectedMedia = [
     ['assets/img/staoky-flagship-2112.webp', 2112, 1222],
     ['assets/img/fondeo-card-1024.webp', 1024, 658],
-    ['assets/img/capability-agents-1024.webp', 1024, 658],
+    ['assets/img/omniflow-architecture.svg', 1024, 658],
     ['assets/img/capability-automation-1024.webp', 1024, 658],
     ['assets/img/capability-security-1024.webp', 1024, 658],
   ];
@@ -1403,6 +1601,59 @@ group('click particle effect');
   });
   check('reduced motion skips particles while click.wav still plays', reduced.pixels === 0 && reduced.plays === 1, JSON.stringify(reduced));
   check('no errors during reduced-motion click effect checks', logsClean(logs), describeLogs(logs));
+  await context.close();
+}
+{
+  const { context, page, logs } = await openPage({ width: 1440, height: 900 }, { colorScheme: 'light', permissions: ['clipboard-read', 'clipboard-write'] });
+  await page.addInitScript(() => {
+    window.Audio = undefined;
+  });
+  await loadReady(page);
+  await page.locator('.hero-actions [data-copy-email]').click();
+  await page.waitForTimeout(60);
+  const fallback = await page.evaluate(() => {
+    const canvas = document.querySelector('canvas.click-fx');
+    const ctx = canvas.getContext('2d');
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    let pixels = 0;
+    for (let i = 3; i < data.length; i += 4) if (data[i]) pixels += 1;
+    return { pixels };
+  });
+  check('missing Audio API still renders particles without page errors', fallback.pixels > 30 && logs.pageErrors.length === 0 && logs.consoleErrors.length === 0, JSON.stringify({ ...fallback, pageErrors: logs.pageErrors, consoleErrors: logs.consoleErrors }));
+  await context.close();
+}
+{
+  const { context, page, logs } = await openPage({ width: 1440, height: 900 }, { colorScheme: 'light', permissions: ['clipboard-read', 'clipboard-write'] });
+  const audioLoaded = page.waitForResponse((response) => response.url().endsWith('/assets/audio/click.wav') && response.ok());
+  await loadReady(page);
+  await audioLoaded;
+  await page.waitForTimeout(100);
+  await page.evaluate(() => {
+    window.__audioPlays = [];
+    window.__revokedUrls = [];
+    HTMLMediaElement.prototype.play = function recordRestoredPlay() {
+      window.__audioPlays.push(this.src);
+      return Promise.resolve();
+    };
+    const revoke = URL.revokeObjectURL.bind(URL);
+    URL.revokeObjectURL = (url) => {
+      window.__revokedUrls.push(url);
+      revoke(url);
+    };
+    window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+  });
+  const persistedHide = await page.evaluate(() => ({ revoked: window.__revokedUrls.slice() }));
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await page.locator('.hero-actions [data-copy-email]').click();
+  await page.waitForTimeout(60);
+  const restored = await page.evaluate(() => ({ plays: window.__audioPlays.slice(), revoked: window.__revokedUrls.slice() }));
+  check('bfcache pagehide keeps the audio Blob URL and playback works after pageshow restoration', persistedHide.revoked.length === 0 && restored.revoked.length === 0 && restored.plays.length === 1 && restored.plays[0].startsWith('blob:'), JSON.stringify({ persistedHide, restored }));
+  const cleanup = await page.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }));
+    return { revoked: window.__revokedUrls.slice() };
+  });
+  check('non-persisted pagehide eventually revokes the restored Blob URL', cleanup.revoked.length === 1 && cleanup.revoked[0] === restored.plays[0], JSON.stringify({ revoked: cleanup.revoked, played: restored.plays[0] }));
+  check('no errors during missing-Audio and bfcache checks', logsClean(logs), describeLogs(logs));
   await context.close();
 }
 
