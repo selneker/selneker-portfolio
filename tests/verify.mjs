@@ -1242,6 +1242,171 @@ group('dock hover and phase 4.1 media');
 }
 
 /* ================================================================== */
+/* 7b. Click particle effect and click sound                           */
+/* ================================================================== */
+group('click particle effect');
+{
+  const { context, page, logs } = await openPage({ width: 1440, height: 900 }, {
+    colorScheme: 'light',
+    permissions: ['clipboard-read', 'clipboard-write'],
+  });
+  await loadReady(page);
+  await page.evaluate(() => {
+    window.__clickPlays = [];
+    HTMLMediaElement.prototype.play = function recordPlay() {
+      window.__clickPlays.push({ src: this.src, volume: this.volume });
+      return Promise.resolve();
+    };
+  });
+
+  const canvasState = await page.evaluate(() => {
+    const canvas = document.querySelectorAll('canvas.click-fx');
+    if (canvas.length !== 1) return { count: canvas.length };
+    const cs = getComputedStyle(canvas[0]);
+    return {
+      count: canvas.length,
+      ariaHidden: canvas[0].getAttribute('aria-hidden'),
+      pointerEvents: cs.pointerEvents,
+      position: cs.position,
+      parent: canvas[0].parentElement === document.body,
+    };
+  });
+  check('single decorative canvas overlay sits above the page without capturing pointer events', canvasState.count === 1 && canvasState.ariaHidden === 'true' && canvasState.pointerEvents === 'none' && canvasState.position === 'fixed' && canvasState.parent, JSON.stringify(canvasState));
+
+  const scanCanvas = () => page.evaluate(() => {
+    const canvas = document.querySelector('canvas.click-fx');
+    if (!canvas) return { count: 0 };
+    const ctx = canvas.getContext('2d');
+    const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const scale = canvas.width / innerWidth;
+    let count = 0;
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (let i = 3; i < data.length; i += 4) {
+      if (!data[i]) continue;
+      count += 1;
+      const pixel = (i - 3) / 4;
+      const x = (pixel % width) / scale;
+      const y = Math.floor(pixel / width) / scale;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+    return {
+      count,
+      width,
+      height,
+      cx: count ? (minX + maxX) / 2 : null,
+      cy: count ? (minY + maxY) / 2 : null,
+      spread: count ? Math.max(maxX - minX, maxY - minY) : 0,
+    };
+  });
+
+  const target = page.locator('.hero-actions [data-copy-email]');
+  const box = await target.boundingBox();
+  const clickX = box.x + box.width / 2;
+  const clickY = box.y + box.height / 2;
+  await target.click();
+  await page.waitForTimeout(45);
+  const burst = await scanCanvas();
+  check('mouse click emits a particle burst at the click point', burst.count > 30 && burst.spread > 8 && Math.abs(burst.cx - clickX) < 45 && Math.abs(burst.cy - clickY) < 45, JSON.stringify({ burst, clickX, clickY }));
+  const playsAfterMouse = await page.evaluate(() => window.__clickPlays);
+  check('mouse click plays click.wav at configured volume', playsAfterMouse.length === 1 && (playsAfterMouse[0].src.endsWith('/assets/audio/click.wav') || playsAfterMouse[0].src.startsWith('blob:')) && playsAfterMouse[0].volume === 0.55, JSON.stringify(playsAfterMouse));
+
+  await page.waitForTimeout(850);
+  const cleared = await scanCanvas();
+  check('particle canvas clears and recycles after the burst ends', cleared.count === 0, JSON.stringify(cleared));
+
+  await page.locator('.hero-sub').click();
+  await page.waitForTimeout(60);
+  const ignored = await scanCanvas();
+  const playsAfterIgnored = await page.evaluate(() => window.__clickPlays.length);
+  check('clicking non-interactive content emits no particles or sound', ignored.count === 0 && playsAfterIgnored === 1, JSON.stringify({ ignored, playsAfterIgnored }));
+
+  const keyboardTarget = page.locator('.hero-actions [data-copy-email]');
+  await keyboardTarget.focus();
+  const keyboardBox = await keyboardTarget.boundingBox();
+  const keyboardX = keyboardBox.x + keyboardBox.width / 2;
+  const keyboardY = keyboardBox.y + keyboardBox.height / 2;
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(45);
+  const keyboardBurst = await scanCanvas();
+  const playsAfterKeyboard = await page.evaluate(() => window.__clickPlays.length);
+  check('keyboard activation emits particles from the control centre and plays sound', keyboardBurst.count > 30 && Math.abs(keyboardBurst.cx - keyboardX) < 45 && Math.abs(keyboardBurst.cy - keyboardY) < 45 && playsAfterKeyboard === 2, JSON.stringify({ keyboardBurst, keyboardX, keyboardY, playsAfterKeyboard }));
+
+  check('no errors during click particle checks', logsClean(logs), describeLogs(logs));
+  await context.close();
+}
+{
+  const { context, page, logs } = await openPage({ width: 390, height: 844 }, {
+    colorScheme: 'light',
+    isMobile: true,
+    hasTouch: true,
+  });
+  await loadReady(page);
+  await page.evaluate(() => {
+    window.__clickPlays = [];
+    HTMLMediaElement.prototype.play = function recordPlay() {
+      window.__clickPlays.push(this.src);
+      return Promise.resolve();
+    };
+  });
+  const touchTarget = page.locator('.hero-actions [data-copy-email]');
+  const box = await touchTarget.boundingBox();
+  const tx = box.x + box.width / 2;
+  const ty = box.y + box.height / 2;
+  await page.touchscreen.tap(tx, ty);
+  await page.waitForTimeout(45);
+  const touch = await page.evaluate(() => {
+    const canvas = document.querySelector('canvas.click-fx');
+    const ctx = canvas.getContext('2d');
+    const { data, width } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const scale = canvas.width / innerWidth;
+    let count = 0;
+    let sumX = 0;
+    let sumY = 0;
+    for (let i = 3; i < data.length; i += 4) {
+      if (!data[i]) continue;
+      const pixel = (i - 3) / 4;
+      sumX += (pixel % width) / scale;
+      sumY += Math.floor(pixel / width) / scale;
+      count += 1;
+    }
+    return { count, cx: count ? sumX / count : null, cy: count ? sumY / count : null, plays: window.__clickPlays.length };
+  });
+  check('touch tap emits particles near the touch point and plays click.wav', touch.count > 30 && Math.abs(touch.cx - tx) < 45 && Math.abs(touch.cy - ty) < 45 && touch.plays === 1, JSON.stringify({ touch, tx, ty }));
+  check('no errors during touch click particle checks', logsClean(logs), describeLogs(logs));
+  await context.close();
+}
+{
+  const { context, page, logs } = await openPage({ width: 1440, height: 900 }, { colorScheme: 'light', reducedMotion: 'reduce' });
+  await loadReady(page);
+  await page.evaluate(() => {
+    window.__clickPlays = 0;
+    HTMLMediaElement.prototype.play = function recordPlay() {
+      window.__clickPlays += 1;
+      return Promise.resolve();
+    };
+  });
+  await page.locator('.hero-actions [data-copy-email]').click();
+  await page.waitForTimeout(45);
+  const reduced = await page.evaluate(() => {
+    const canvas = document.querySelector('canvas.click-fx');
+    const ctx = canvas.getContext('2d');
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    let pixels = 0;
+    for (let i = 3; i < data.length; i += 4) if (data[i]) pixels += 1;
+    return { pixels, plays: window.__clickPlays };
+  });
+  check('reduced motion skips particles while click.wav still plays', reduced.pixels === 0 && reduced.plays === 1, JSON.stringify(reduced));
+  check('no errors during reduced-motion click effect checks', logsClean(logs), describeLogs(logs));
+  await context.close();
+}
+
+/* ================================================================== */
 /* 8. Reduced motion                                                   */
 /* ================================================================== */
 group('reduced motion');

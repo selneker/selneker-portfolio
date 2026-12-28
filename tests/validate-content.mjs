@@ -325,7 +325,7 @@ check('no external scripts', externalScripts.length === 0);
 const srcScripts = scripts.filter((match) => /\bsrc="/.test(match[1]));
 check('single module entry script', srcScripts.length === 1 && attr(`<script ${srcScripts[0][1]}>`, 'src') === 'assets/js/main.js' && attr(`<script ${srcScripts[0][1]}>`, 'type') === 'module');
 
-const jsFiles = ['theme', 'notch', 'dock', 'dialog', 'copy', 'contact', 'github', 'main'].map((name) => `assets/js/${name}.js`);
+const jsFiles = ['theme', 'notch', 'dock', 'dialog', 'copy', 'contact', 'github', 'click-effect', 'main'].map((name) => `assets/js/${name}.js`);
 for (const jsFile of jsFiles) check(`script exists: ${jsFile}`, exists(jsFile));
 let missingImports = [];
 for (const jsFile of jsFiles) {
@@ -337,10 +337,13 @@ for (const jsFile of jsFiles) {
 }
 check('all ES module imports resolve', missingImports.length === 0, missingImports.join(', '));
 const mainJs = read('assets/js/main.js');
-for (const moduleName of ['theme', 'notch', 'dock', 'dialog', 'copy', 'contact', 'github']) {
+for (const moduleName of ['theme', 'notch', 'dock', 'dialog', 'copy', 'contact', 'github', 'click-effect']) {
   check(`main.js wires ${moduleName}.js`, mainJs.includes(`./${moduleName}.js`));
 }
-check('main.js initializes every module', ['initTheme', 'initNotch', 'initDock', 'initDialogs', 'initCopyEmail', 'initContact', 'initGithub'].every((fn) => mainJs.includes(`${fn}()`)));
+check('main.js initializes every module', ['initTheme', 'initNotch', 'initDock', 'initDialogs', 'initCopyEmail', 'initContact', 'initGithub', 'initClickEffect'].every((fn) => mainJs.includes(`${fn}()`)));
+check('click effect audio asset exists', exists('assets/audio/click.wav') && statSync(resolve(ROOT, 'assets/audio/click.wav')).size > 1000);
+const clickEffectJs = read('assets/js/click-effect.js');
+check('click effect uses canvas, requestAnimationFrame, reduced motion and click.wav', clickEffectJs.includes("getContext('2d'") && clickEffectJs.includes('requestAnimationFrame') && clickEffectJs.includes('prefers-reduced-motion') && clickEffectJs.includes('../audio/click.wav'));
 
 /* ------------------------------------------------------------------ */
 group('GitHub snapshot');
