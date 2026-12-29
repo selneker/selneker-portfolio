@@ -1520,9 +1520,10 @@ group('click particle effect');
 
   await page.locator('.hero-sub').click();
   await page.waitForTimeout(60);
-  const ignored = await scanCanvas();
-  const playsAfterIgnored = await page.evaluate(() => window.__clickPlays.length);
-  check('clicking non-interactive content emits no particles or sound', ignored.count === 0 && playsAfterIgnored === 1, JSON.stringify({ ignored, playsAfterIgnored }));
+  const plain = await scanCanvas();
+  const playsAfterPlain = await page.evaluate(() => window.__clickPlays.length);
+  check('clicking non-interactive content emits particles and one sound', plain.count > 30 && playsAfterPlain === 2, JSON.stringify({ plain, playsAfterPlain }));
+  await page.waitForTimeout(850);
 
   const keyboardTarget = page.locator('.hero-actions [data-copy-email]');
   await keyboardTarget.focus();
@@ -1533,7 +1534,7 @@ group('click particle effect');
   await page.waitForTimeout(45);
   const keyboardBurst = await scanCanvas();
   const playsAfterKeyboard = await page.evaluate(() => window.__clickPlays.length);
-  check('keyboard activation emits particles from the control centre and plays sound', keyboardBurst.count > 30 && Math.abs(keyboardBurst.cx - keyboardX) < 45 && Math.abs(keyboardBurst.cy - keyboardY) < 45 && playsAfterKeyboard === 2, JSON.stringify({ keyboardBurst, keyboardX, keyboardY, playsAfterKeyboard }));
+  check('keyboard activation emits particles from the control centre and plays sound', keyboardBurst.count > 30 && Math.abs(keyboardBurst.cx - keyboardX) < 45 && Math.abs(keyboardBurst.cy - keyboardY) < 45 && playsAfterKeyboard === 3, JSON.stringify({ keyboardBurst, keyboardX, keyboardY, playsAfterKeyboard }));
 
   check('no errors during click particle checks', logsClean(logs), describeLogs(logs));
   await context.close();
@@ -1600,6 +1601,14 @@ group('click particle effect');
     return { pixels, plays: window.__clickPlays };
   });
   check('reduced motion skips particles while click.wav still plays', reduced.pixels === 0 && reduced.plays === 1, JSON.stringify(reduced));
+  await page.locator('.hero-sub').click();
+  await page.waitForTimeout(45);
+  const reducedPlain = await page.evaluate(() => {
+    const canvas = document.querySelector('canvas.click-fx');
+    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+    return { drawn: data.some((value, i) => i % 4 === 3 && value), plays: window.__clickPlays };
+  });
+  check('reduced motion also skips particles and keeps sound on non-interactive content', !reducedPlain.drawn && reducedPlain.plays === 2, JSON.stringify(reducedPlain));
   check('no errors during reduced-motion click effect checks', logsClean(logs), describeLogs(logs));
   await context.close();
 }
@@ -1607,8 +1616,26 @@ group('click particle effect');
   const { context, page, logs } = await openPage({ width: 1440, height: 900 }, { colorScheme: 'light', permissions: ['clipboard-read', 'clipboard-write'] });
   await page.addInitScript(() => {
     window.Audio = undefined;
+    window.__createdUrls = [];
+    window.__revokedUrls = [];
+    const create = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = (blob) => {
+      const url = create(blob);
+      window.__createdUrls.push(url);
+      return url;
+    };
+    const revoke = URL.revokeObjectURL.bind(URL);
+    URL.revokeObjectURL = (url) => {
+      window.__revokedUrls.push(url);
+      revoke(url);
+    };
   });
   await loadReady(page);
+  const audioCleanup = await page.evaluate(() => ({
+    created: window.__createdUrls.slice(),
+    revoked: window.__revokedUrls.slice(),
+  }));
+  check('missing Audio API revokes the Blob URL after construction failure', audioCleanup.created.length === 1 && audioCleanup.revoked.length === 1 && audioCleanup.revoked[0] === audioCleanup.created[0], JSON.stringify(audioCleanup));
   await page.locator('.hero-actions [data-copy-email]').click();
   await page.waitForTimeout(60);
   const fallback = await page.evaluate(() => {
@@ -1620,6 +1647,57 @@ group('click particle effect');
     return { pixels };
   });
   check('missing Audio API still renders particles without page errors', fallback.pixels > 30 && logs.pageErrors.length === 0 && logs.consoleErrors.length === 0, JSON.stringify({ ...fallback, pageErrors: logs.pageErrors, consoleErrors: logs.consoleErrors }));
+  await context.close();
+}
+{
+  const { context, page, logs } = await openPage({ width: 1440, height: 900 }, { colorScheme: 'light', permissions: ['clipboard-read', 'clipboard-write'] });
+  await page.addInitScript(() => {
+    window.__createdUrls = [];
+    window.__revokedUrls = [];
+    const create = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = (blob) => {
+      const url = create(blob);
+      window.__createdUrls.push(url);
+      return url;
+    };
+    const revoke = URL.revokeObjectURL.bind(URL);
+    URL.revokeObjectURL = (url) => {
+      window.__revokedUrls.push(url);
+      revoke(url);
+    };
+    const realFetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const url = typeof input === 'string' ? input : input.url;
+      if (url.endsWith('/assets/audio/click.wav')) {
+        return Promise.resolve(new Response('unavailable', { status: 503 }));
+      }
+      return realFetch(input, init);
+    };
+  });
+  await loadReady(page);
+  await page.evaluate(() => {
+    window.__fallbackPlays = 0;
+    HTMLMediaElement.prototype.play = function recordFallbackPlay() {
+      window.__fallbackPlays += 1;
+      return Promise.resolve();
+    };
+  });
+  await page.locator('.hero-actions [data-copy-email]').click();
+  await page.waitForTimeout(60);
+  const failedFetch = await page.evaluate(() => {
+    const canvas = document.querySelector('canvas.click-fx');
+    const ctx = canvas.getContext('2d');
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    let pixels = 0;
+    for (let i = 3; i < data.length; i += 4) if (data[i]) pixels += 1;
+    return {
+      created: window.__createdUrls.slice(),
+      revoked: window.__revokedUrls.slice(),
+      pixels,
+      plays: window.__fallbackPlays,
+    };
+  });
+  check('audio fetch failure creates no Blob URL and still renders particles', failedFetch.created.length === 0 && failedFetch.revoked.length === 0 && failedFetch.pixels > 30 && failedFetch.plays === 1 && logsClean(logs), JSON.stringify({ ...failedFetch, logs }));
   await context.close();
 }
 {
@@ -1654,6 +1732,508 @@ group('click particle effect');
   });
   check('non-persisted pagehide eventually revokes the restored Blob URL', cleanup.revoked.length === 1 && cleanup.revoked[0] === restored.plays[0], JSON.stringify({ revoked: cleanup.revoked, played: restored.plays[0] }));
   check('no errors during missing-Audio and bfcache checks', logsClean(logs), describeLogs(logs));
+  await context.close();
+}
+
+// Each burst reads the theme tokens once; counting that read counts bursts exactly.
+async function recordEffects(page) {
+  await page.evaluate(() => {
+    const fx = { bursts: 0, plays: 0, points: [], inks: [], frame: -1 };
+    window.__fx = fx;
+    const computed = window.getComputedStyle;
+    window.getComputedStyle = function countBurst(el, ...rest) {
+      const style = computed.call(window, el, ...rest);
+      if (el === document.documentElement) {
+        fx.bursts += 1;
+        fx.inks.push(style.getPropertyValue('--ink').trim());
+      }
+      return style;
+    };
+    HTMLMediaElement.prototype.play = function recordPlay() {
+      fx.plays += 1;
+      return Promise.resolve();
+    };
+    const proto = CanvasRenderingContext2D.prototype;
+    const { clearRect, arc, translate } = proto;
+    proto.clearRect = function nextFrame(...args) {
+      fx.frame += 1;
+      return clearRect.apply(this, args);
+    };
+    const record = (x, y) => {
+      if (fx.frame === 0) fx.points.push([x, y]);
+    };
+    proto.arc = function recordArc(x, y, ...rest) {
+      record(x, y);
+      return arc.call(this, x, y, ...rest);
+    };
+    proto.translate = function recordSquare(x, y) {
+      record(x, y);
+      return translate.call(this, x, y);
+    };
+    // Keep the page in place when links to mail or other sites are exercised.
+    window.addEventListener('click', (event) => {
+      const link = event.target.closest?.('a[href]');
+      if (link && !link.getAttribute('href').startsWith('#')) event.preventDefault();
+    });
+  });
+}
+
+async function effectsOf(page, action) {
+  await page.evaluate(() => Object.assign(window.__fx, { bursts: 0, plays: 0, points: [], inks: [], frame: -1 }));
+  await action();
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  return page.evaluate(() => {
+    const { bursts, plays, points, inks } = window.__fx;
+    const mean = (axis) => points.reduce((sum, point) => sum + point[axis], 0) / (points.length || 1);
+    return { bursts, plays, drawn: points.length, x: Math.round(mean(0)), y: Math.round(mean(1)), inks };
+  });
+}
+
+async function waitForIdleCanvas(page) {
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('canvas.click-fx');
+    return !canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some((value) => value);
+  }, null, { polling: 100 });
+}
+
+async function pointOf(page, selector, reveal = true) {
+  if (reveal) await centerElement(page, selector);
+  const box = await rectOf(page, selector);
+  return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2), box };
+}
+
+const noEffect = (fx) => fx.bursts === 0 && fx.plays === 0;
+
+// Pass `at` to also verify where the burst starts; that waits for earlier bursts to fade.
+async function expectOne(page, name, action, at) {
+  if (at) await waitForIdleCanvas(page);
+  const fx = await effectsOf(page, action);
+  const placed = !at || (fx.drawn === 18 && approx(fx.x, at.x, 12) && approx(fx.y, at.y, 12));
+  check(`${name}: exactly one burst and one sound`, fx.bursts === 1 && fx.plays === 1 && placed, JSON.stringify({ fx, at }));
+}
+
+async function expectNone(page, name, action) {
+  const fx = await effectsOf(page, action);
+  check(`${name}: no burst or sound`, noEffect(fx), JSON.stringify(fx));
+}
+
+async function drag(page, from, to) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 5 });
+  await page.mouse.up();
+}
+
+const clickAt = (page, at) => () => page.mouse.click(at.x, at.y);
+const pressKey = (page, key) => () => page.keyboard.press(key);
+
+function canvasHost(page, at) {
+  return page.evaluate(({ x, y }) => {
+    const all = document.querySelectorAll('canvas');
+    const canvas = all[0];
+    const rect = canvas.getBoundingClientRect();
+    const hit = document.elementFromPoint(x, y);
+    // Hit-testing with pointer events forced on reveals whether anything is stacked above the canvas.
+    canvas.style.pointerEvents = 'auto';
+    const onTop = document.elementFromPoint(x, y) === canvas;
+    canvas.style.pointerEvents = '';
+    return {
+      count: all.length,
+      host: canvas.parentElement.id || canvas.parentElement.tagName,
+      transparent: getComputedStyle(canvas).pointerEvents === 'none' && hit !== canvas,
+      onTop,
+      aligned: rect.left === 0 && rect.top === 0 && rect.width === innerWidth && rect.height === innerHeight,
+    };
+  }, at);
+}
+const hostedBy = (state, host) => state.count === 1 && state.host === host && state.transparent && state.onTop && state.aligned;
+
+{
+  const { context, page, logs } = await openPage({ width: 1440, height: 900 }, {
+    colorScheme: 'light',
+    permissions: ['clipboard-read', 'clipboard-write'],
+  });
+  await loadReady(page);
+  await recordEffects(page);
+
+  await expectOne(page, 'empty page margin', clickAt(page, { x: 40, y: 300 }), { x: 40, y: 300 });
+  const targets = [
+    ['hero portrait', '.arch-center img'],
+    ['icon nested in a button', '.hero-actions [data-copy-email] .icon-copy'],
+    ['external link', '.hero-links a'],
+    ['skill label', '.skill-list li'],
+    ['project card text', '#card-agents .project-desc'],
+    ['project image', '.project--flagship .project-media img'],
+    ['heatmap cell', '.gh-day[data-date="2026-06-15"]'],
+    ['textarea', '#compose-description'],
+    ['compose button', '#compose-cta'],
+    ['footer text', '.footer-row p'],
+  ];
+  for (const [name, selector] of targets) {
+    const at = await pointOf(page, selector);
+    await expectOne(page, name, clickAt(page, at), name === 'project image' ? at : undefined);
+  }
+
+  await page.evaluate(() => {
+    window.__forwarded = [];
+    document.addEventListener('click', (event) => {
+      if (event.isTrusted) window.__forwarded.push(event.target.id || event.target.tagName);
+    });
+  });
+  for (const id of ['topic-web', 'compose-description']) {
+    const at = await pointOf(page, `label[for="${id}"]`);
+    await page.evaluate(() => { window.__forwarded.length = 0; });
+    await expectOne(page, `label for ${id}`, clickAt(page, at), at);
+    const seen = await page.evaluate(() => window.__forwarded.slice());
+    check(`label for ${id} still forwards its click to the control`, seen.length === 2 && seen[1] === id, JSON.stringify(seen));
+    await expectOne(page, `immediate repeat click on label for ${id}`, clickAt(page, at));
+  }
+  let at = await pointOf(page, 'label[for="topic-apis"]');
+  const rapid = await effectsOf(page, async () => {
+    await page.mouse.click(at.x, at.y);
+    await page.keyboard.press('ArrowRight');
+  });
+  check('keyboard radio change right after a label click is not suppressed', rapid.bursts === 2 && rapid.plays === 2, JSON.stringify(rapid));
+
+  // Keyboard and accessibility activation.
+  at = await pointOf(page, 'label[for="topic-linux"]');
+  await page.focus('#topic-linux');
+  await expectOne(page, 'Space on a radio (centred on its label)', pressKey(page, 'Space'), at);
+  at = await pointOf(page, 'label[for="topic-research"]', false);
+  await expectOne(page, 'arrow key in a radio group', pressKey(page, 'ArrowRight'), at);
+
+  at = await pointOf(page, '#compose-cta');
+  await page.focus('#compose-cta');
+  await expectOne(page, 'Space on a button', pressKey(page, 'Space'), at);
+  await pointOf(page, '#compose-description');
+  await page.focus('#compose-description');
+  await expectNone(page, 'typing Space and Enter in the textarea', async () => {
+    await page.keyboard.type('hello world');
+    await page.keyboard.press('Enter');
+  });
+  await expectNone(page, 'Tab', pressKey(page, 'Tab'));
+  await page.focus('.github-link');
+  await expectOne(page, 'Enter on a link', pressKey(page, 'Enter'));
+  await expectNone(page, 'Space scrolling from a link', pressKey(page, 'Space'));
+  await expectNone(page, 'scripted click', () => page.evaluate(() => document.querySelector('#compose-cta').click()));
+  await expectOne(page, 'pointer click after intervening keydown stays deduplicated', async () => {
+    await page.evaluate(() => {
+      window.addEventListener('pointerup', () => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', bubbles: true }));
+      }, { capture: true, once: true });
+    });
+    await page.mouse.click(40, 300);
+  });
+
+  await scrollInstant(page, 0);
+  await page.focus('[data-notch-toggle]');
+  await expectOne(page, 'Enter on the notch toggle', pressKey(page, 'Enter'));
+  await page.waitForTimeout(500);
+  at = await pointOf(page, '.notch-link', false);
+  await expectOne(page, 'Enter on a notch link that hides itself', pressKey(page, 'Enter'), at);
+  check('notch link still navigates', await page.evaluate(() => location.hash === '#projects'));
+  await page.waitForTimeout(900);
+
+  // Gestures that are not clicks.
+  at = await pointOf(page, '#card-agents .project-desc');
+  await expectNone(page, 'right click', () => page.mouse.click(at.x, at.y, { button: 'right' }));
+  await expectNone(page, 'middle click', () => page.mouse.click(at.x, at.y, { button: 'middle' }));
+  await expectNone(page, 'dragging to select text', () => drag(page, { x: at.box.x + 4, y: at.box.y + 10 }, { x: at.box.x + 160, y: at.box.y + 10 }));
+  check('text selection still works', await page.evaluate(() => getSelection().toString().length > 3));
+  await expectNone(page, 'shift-click extending a selection', async () => {
+    await page.keyboard.down('Shift');
+    await page.mouse.click(at.box.x + 220, at.box.y + 10);
+    await page.keyboard.up('Shift');
+  });
+  await page.evaluate(() => getSelection().removeAllRanges());
+  await expectNone(page, 'drag that returns to its start', async () => {
+    await page.mouse.move(40, 300);
+    await page.mouse.down();
+    await page.mouse.move(90, 300, { steps: 3 });
+    await page.mouse.move(40, 300, { steps: 3 });
+    await page.mouse.up();
+  });
+  await expectNone(page, 'wheel scrolling', async () => {
+    await page.mouse.wheel(0, 200);
+    await page.waitForTimeout(300);
+  });
+  await expectNone(page, 'scrolling while the button is held', async () => {
+    await page.mouse.move(40, 300);
+    await page.mouse.down();
+    await scrollInstant(page, (await page.evaluate(() => scrollY)) + 150);
+    await page.mouse.up();
+  });
+  at = await pointOf(page, '.project--flagship .project-media img');
+  await expectNone(page, 'dragging an image', () => drag(page, at, { x: at.x + 80, y: at.y }));
+  at = await pointOf(page, '#compose-description');
+  const grip = { x: at.box.right - 4, y: at.box.bottom - 4 };
+  await expectNone(page, 'resizing the textarea', () => drag(page, grip, { x: grip.x, y: grip.y + 50 }));
+  check('textarea resizing still works', (await rectOf(page, '#compose-description')).height > at.box.height + 20);
+
+  // Stylus.
+  const cdp = await context.newCDPSession(page);
+  at = await pointOf(page, '#card-agents .project-desc');
+  const pen = (type, x) => cdp.send('Input.dispatchMouseEvent', { type, x, y: at.y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, pointerType: 'pen' });
+  await expectOne(page, 'stylus tap', async () => {
+    await pen('mousePressed', at.x);
+    await pen('mouseReleased', at.x);
+  }, at);
+  await expectNone(page, 'stylus drag', async () => {
+    await pen('mousePressed', at.x);
+    await pen('mouseMoved', at.x + 60);
+    await pen('mouseReleased', at.x + 60);
+  });
+  await page.evaluate(() => getSelection().removeAllRanges());
+
+  // Dialog layering across every way of closing.
+  const opener = '[data-dialog-open="dialog-agents"]';
+  at = await pointOf(page, opener);
+  await expectOne(page, 'opening a dialog', clickAt(page, at));
+  let host = await canvasHost(page, at);
+  check('canvas moves above the dialog as it opens', hostedBy(host, 'dialog-agents'), JSON.stringify(host));
+  await page.waitForTimeout(500);
+  at = await pointOf(page, '#dialog-agents .demo-image', false);
+  await expectOne(page, 'click inside an open dialog', clickAt(page, at), at);
+  host = await canvasHost(page, at);
+  check('canvas stays above dialog content and lets clicks through', hostedBy(host, 'dialog-agents') && await page.evaluate(() => document.getElementById('dialog-agents').open), JSON.stringify(host));
+
+  at = await pointOf(page, '#dialog-agents [data-dialog-close]', false);
+  await page.focus('#dialog-agents [data-dialog-close]');
+  await expectOne(page, 'Enter on the dialog close button', pressKey(page, 'Enter'), at);
+  host = await canvasHost(page, at);
+  check('canvas returns to body after the close button', hostedBy(host, 'BODY'), JSON.stringify(host));
+
+  await page.locator(opener).click();
+  await expectOne(page, 'closing a dialog from its background', clickAt(page, { x: 24, y: 24 }));
+  host = await canvasHost(page, { x: 24, y: 24 });
+  check('canvas returns to body after a background close', hostedBy(host, 'BODY'), JSON.stringify(host));
+
+  await page.focus(opener);
+  await expectOne(page, 'opening a dialog with the keyboard', pressKey(page, 'Enter'));
+  host = await canvasHost(page, at);
+  check('canvas moves above a keyboard-opened dialog', hostedBy(host, 'dialog-agents'), JSON.stringify(host));
+  await expectNone(page, 'Escape in a dialog', pressKey(page, 'Escape'));
+  host = await canvasHost(page, at);
+  check('canvas returns to body after Escape and focus returns to the opener', hostedBy(host, 'BODY') && await page.evaluate((sel) => document.activeElement.matches(sel), opener), JSON.stringify(host));
+
+  // Dock.
+  await scrollInstant(page, 1200);
+  await page.evaluate(() => {
+    window.__themePointerDown = null;
+    window.addEventListener('pointerdown', (event) => {
+      const control = event.target instanceof Element ? event.target.closest('[data-theme-toggle]') : null;
+      if (!control) return;
+      window.__themePointerDown = {
+        tag: event.target.tagName.toLowerCase(),
+        isButton: event.target === control,
+        controlMatches: control === document.querySelector('.dock-utils [data-theme-toggle]'),
+      };
+    }, { capture: true, once: true });
+  });
+  const sunAt = await pointOf(page, '.dock-utils [data-theme-toggle] .tile-theme svg.icon-sun', false);
+  const mouseToggleDark = await effectsOf(page, () => page.mouse.click(sunAt.x, sunAt.y));
+  const pointerDown = await page.evaluate(() => window.__themePointerDown);
+  const mouseDarkTheme = await page.evaluate(() => document.documentElement.dataset.theme === 'dark');
+  check('nested theme-toggle pointer target is detected from its descendant', pointerDown && !pointerDown.isButton && pointerDown.controlMatches && mouseDarkTheme, JSON.stringify({ pointerDown, mouseDarkTheme }));
+  check('nested mouse theme toggle uses post-toggle dark ink', mouseToggleDark.bursts === 1 && mouseToggleDark.plays === 1 && mouseToggleDark.inks.at(-1) === '#f5f5f7', JSON.stringify(mouseToggleDark));
+  const moonAt = await pointOf(page, '.dock-utils [data-theme-toggle] .tile-theme svg.icon-moon', false);
+  const mouseToggleLight = await effectsOf(page, () => page.mouse.click(moonAt.x, moonAt.y));
+  const mouseLightTheme = await page.evaluate(() => document.documentElement.dataset.theme === 'light');
+  check('nested mouse theme toggle back to light uses post-toggle light ink', mouseToggleLight.bursts === 1 && mouseToggleLight.plays === 1 && mouseToggleLight.inks.at(-1) === '#1d1d1f' && mouseLightTheme, JSON.stringify({ ...mouseToggleLight, mouseLightTheme }));
+  await page.focus('.dock-utils [data-theme-toggle]');
+  const keyboardToggleDark = await effectsOf(page, () => page.keyboard.press('Enter'));
+  const keyboardDarkTheme = await page.evaluate(() => document.documentElement.dataset.theme === 'dark');
+  check('keyboard theme toggle uses post-toggle dark ink', keyboardToggleDark.bursts === 1 && keyboardToggleDark.plays === 1 && keyboardToggleDark.inks.at(-1) === '#f5f5f7' && keyboardDarkTheme, JSON.stringify({ ...keyboardToggleDark, keyboardDarkTheme }));
+  const keyboardToggleLight = await effectsOf(page, () => page.keyboard.press('Space'));
+  const keyboardLightTheme = await page.evaluate(() => document.documentElement.dataset.theme === 'light');
+  check('keyboard theme toggle back to light uses post-toggle light ink', keyboardToggleLight.bursts === 1 && keyboardToggleLight.plays === 1 && keyboardToggleLight.inks.at(-1) === '#1d1d1f' && keyboardLightTheme, JSON.stringify({ ...keyboardToggleLight, keyboardLightTheme }));
+
+  // Audio failures.
+  for (const [name, mode] of [['rejected', 'reject'], ['throwing', 'throw']]) {
+    await page.evaluate((kind) => {
+      HTMLMediaElement.prototype.play = () => {
+        if (kind === 'throw') throw new Error('blocked');
+        return Promise.reject(new DOMException('blocked', 'NotAllowedError'));
+      };
+    }, mode);
+    await waitForIdleCanvas(page);
+    const fx = await effectsOf(page, clickAt(page, { x: 40, y: 300 }));
+    check(`${name} audio playback still renders particles`, fx.bursts === 1 && fx.drawn === 18, JSON.stringify(fx));
+  }
+  check('no errors during global click effect checks', logsClean(logs), describeLogs(logs));
+  await context.close();
+}
+{
+  const { context, page, logs } = await openPage({ width: 390, height: 844 }, { colorScheme: 'light', isMobile: true, hasTouch: true });
+  await loadReady(page);
+  await recordEffects(page);
+  const tap = (at) => () => page.touchscreen.tap(at.x, at.y);
+  const cdp = await context.newCDPSession(page);
+  const touch = (type, ...points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+  const swipe = async (x, y, dx, dy) => {
+    await touch('touchStart', [x, y]);
+    for (let i = 1; i <= 8; i += 1) await touch('touchMove', [x + (dx * i) / 8, y + (dy * i) / 8]);
+    await touch('touchEnd');
+    await page.waitForTimeout(600);
+  };
+
+  let at = await pointOf(page, '.arch-spot img', false);
+  await expectOne(page, 'tap on a hero arch image', tap(at), at);
+  for (const [name, selector] of [
+    ['tap on a project card', '#card-agents .project-desc'],
+    ['tap on a radio label', 'label[for="topic-web"]'],
+    ['tap on the textarea label', '.compose-label'],
+    ['tap on the textarea', '#compose-description'],
+  ]) {
+    await expectOne(page, name, tap(await pointOf(page, selector)));
+  }
+  await page.evaluate(() => document.activeElement.blur());
+  await scrollInstant(page, 1000);
+  await page.waitForTimeout(500);
+  await expectOne(page, 'tap on the mobile dock', tap(await pointOf(page, '[data-mobile-dock] [data-theme-toggle]', false)));
+  await expectOne(page, 'tap on the hero badge', tap(await pointOf(page, '.hero-badge')));
+  await page.waitForTimeout(1200);
+
+  at = await pointOf(page, '#skills-title');
+  const before = await page.evaluate(() => scrollY);
+  await expectNone(page, 'touch scrolling', () => swipe(at.x, at.y, 0, -200));
+  check('touch scrolling still moves the page', (await page.evaluate(() => scrollY)) > before + 50);
+  at = await pointOf(page, '[data-gh-weeks]');
+  await expectNone(page, 'horizontal swipe on the heatmap', () => swipe(at.x + 100, at.y, -200, 0));
+  check('heatmap still scrolls horizontally', await page.evaluate(() => document.querySelector('[data-gh-weeks]').scrollLeft > 0));
+
+  at = await pointOf(page, '#skills-title');
+  await expectNone(page, 'cancelled touch', async () => {
+    await touch('touchStart', [at.x, at.y]);
+    await touch('touchCancel');
+  });
+  await expectNone(page, 'two-finger touch', async () => {
+    await touch('touchStart', [at.x - 40, at.y]);
+    await touch('touchStart', [at.x - 40, at.y], [at.x + 40, at.y]);
+    await touch('touchEnd');
+    await page.waitForTimeout(400);
+  });
+  await expectNone(page, 'long press', async () => {
+    await touch('touchStart', [at.x, at.y]);
+    await page.waitForTimeout(800);
+    await touch('touchEnd');
+    await page.waitForTimeout(300);
+  });
+  await page.evaluate(() => getSelection().removeAllRanges());
+  const rapidTaps = await effectsOf(page, async () => {
+    await touch('touchStart', [at.x - 6, at.y]);
+    await touch('touchEnd');
+    await touch('touchStart', [at.x + 6, at.y]);
+    await touch('touchEnd');
+    await page.waitForTimeout(150);
+  });
+  check('two rapid nearby taps emit exactly two effects', rapidTaps.bursts === 2 && rapidTaps.plays === 2, JSON.stringify(rapidTaps));
+
+  // Some mobile browsers send no click for taps on plain content.
+  await page.evaluate(() => window.addEventListener('click', (event) => event.stopImmediatePropagation(), true));
+  await expectOne(page, 'tap that produces no click event', tap(at));
+  check('no errors during global touch effect checks', logsClean(logs), describeLogs(logs));
+  await context.close();
+}
+
+{
+  const { context, page, logs } = await openPage({ width: 1440, height: 900 }, { colorScheme: 'light', permissions: ['clipboard-read', 'clipboard-write'] });
+  await context.addInitScript(() => {
+    window.addEventListener('keydown', (event) => event.stopImmediatePropagation(), true);
+  });
+  await loadReady(page);
+  await recordEffects(page);
+  const afterPointer = await effectsOf(page, async () => {
+    await page.mouse.click(40, 300);
+    await page.focus('#compose-cta');
+    await page.keyboard.press('Enter');
+  });
+  check('keydown-less trusted click shortly after pointerup is not suppressed', afterPointer.bursts === 2 && afterPointer.plays === 2, JSON.stringify(afterPointer));
+  check('no errors during keydown-less pointerup regression checks', logsClean(logs), describeLogs(logs));
+  await context.close();
+}
+{
+  const { context, page, logs } = await openPage({ width: 390, height: 844 }, { colorScheme: 'light', isMobile: true, hasTouch: true });
+  await context.addInitScript(() => {
+    window.addEventListener('keydown', (event) => event.stopImmediatePropagation(), true);
+  });
+  await loadReady(page);
+  await recordEffects(page);
+  const cdp = await context.newCDPSession(page);
+  const touch = (type, ...points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+  await scrollInstant(page, 1000);
+  await page.waitForTimeout(500);
+  const toggleRect = await rectOf(page, '[data-mobile-dock] [data-theme-toggle]');
+  const toggleAt = {
+    x: Math.round(toggleRect.x + toggleRect.width / 2),
+    y: Math.round(toggleRect.y + toggleRect.height / 2),
+  };
+  const cancelledThenTap = await effectsOf(page, async () => {
+    await touch('touchStart', [toggleAt.x, toggleAt.y]);
+    await touch('touchCancel');
+    await page.waitForTimeout(50);
+    await page.touchscreen.tap(toggleAt.x, toggleAt.y);
+  });
+  const darkAfterTap = await page.evaluate(() => document.documentElement.dataset.theme === 'dark');
+  check('pointercancel does not suppress a subsequent pointer activation on the same control', cancelledThenTap.bursts === 1 && cancelledThenTap.plays === 1 && darkAfterTap, JSON.stringify({ ...cancelledThenTap, darkAfterTap }));
+  const cancelledThenEnter = await effectsOf(page, async () => {
+    await touch('touchStart', [toggleAt.x, toggleAt.y]);
+    await touch('touchCancel');
+    await page.focus('[data-mobile-dock] [data-theme-toggle]');
+    await page.keyboard.press('Enter');
+  });
+  const lightAfterEnter = await page.evaluate(() => document.documentElement.dataset.theme === 'light');
+  check('keydown-less trusted click after pointercancel is not suppressed', cancelledThenEnter.bursts === 1 && cancelledThenEnter.plays === 1 && lightAfterEnter, JSON.stringify({ ...cancelledThenEnter, lightAfterEnter }));
+  const nearby = await page.evaluate(() => {
+    const toggle = document.querySelector('[data-mobile-dock] [data-theme-toggle]');
+    const rect = toggle.getBoundingClientRect();
+    return {
+      cancelX: Math.round(rect.left - 2),
+      cancelY: Math.round(rect.top + rect.height / 2),
+    };
+  });
+  const unrelated = await effectsOf(page, async () => {
+    await touch('touchStart', [nearby.cancelX, nearby.cancelY]);
+    await touch('touchCancel');
+    await page.focus('[data-mobile-dock] .tile-github');
+    await page.keyboard.press('Enter');
+  });
+  check('unrelated nearby trusted click after pointercancel is not suppressed', unrelated.bursts === 1 && unrelated.plays === 1, JSON.stringify(unrelated));
+  check('no errors during pointercancel regression checks', logsClean(logs), describeLogs(logs));
+  await context.close();
+}
+{
+  const { context, page, logs } = await openPage({ width: 1440, height: 900 }, { colorScheme: 'light' });
+  await loadReady(page);
+  await recordEffects(page);
+  const pixelCount = () => page.evaluate(() => {
+    const canvas = document.querySelector('canvas.click-fx');
+    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+    let count = 0;
+    for (let i = 3; i < data.length; i += 4) if (data[i]) count += 1;
+    return count;
+  });
+  await page.mouse.click(40, 300);
+  await page.waitForTimeout(60);
+  const activePixels = await pixelCount();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForFunction(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('canvas.click-fx');
+    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+    return !data.some((value) => value);
+  }, null, { polling: 50 });
+  const clearedPixels = await pixelCount();
+  check('dynamic reduced-motion change clears active particles', activePixels > 30 && clearedPixels === 0, JSON.stringify({ activePixels, clearedPixels }));
+  const suppressed = await effectsOf(page, clickAt(page, { x: 40, y: 300 }));
+  const suppressedPixels = await pixelCount();
+  check('dynamic reduced motion suppresses particles while retaining sound', suppressed.bursts === 0 && suppressed.plays === 1 && suppressed.drawn === 0 && suppressedPixels === 0, JSON.stringify({ suppressed, suppressedPixels }));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.waitForFunction(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const resumed = await effectsOf(page, clickAt(page, { x: 40, y: 300 }));
+  const resumedPixels = await pixelCount();
+  check('switching reduced motion back off restores particles', resumed.bursts === 1 && resumed.plays === 1 && resumed.drawn === 18 && resumedPixels > 30, JSON.stringify({ resumed, resumedPixels }));
+  check('no errors during dynamic reduced-motion checks', logsClean(logs), describeLogs(logs));
   await context.close();
 }
 
